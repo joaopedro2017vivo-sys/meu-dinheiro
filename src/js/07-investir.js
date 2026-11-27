@@ -1,0 +1,34 @@
+/* ---------- investir ---------- */
+const cdiM=()=>(Math.pow(1+MKT.cdi/100,1/12)-1)*100;
+function carteira(){const inv=Object.values(S.i).filter(Boolean);const res=inv.filter(x=>x.tipo==="reserva").reduce((s,x)=>s+(+x.valor||0),0);const lon=inv.filter(x=>x.tipo!=="reserva").reduce((s,x)=>s+(+x.valor||0),0);return{inv,res,lon,total:res+lon}}
+function custoVida(){const c=cfg();if(+c.custoVida>0)return+c.custoVida;const cur=ymOf(hoje());let s=0;for(let k=0;k<3;k++){const t=tot(addM(cur,k));s+=t.gasto-t.card.itau.ant-t.card.nubank.ant-t.card.outro.ant}return Math.round(s/3)}
+function fase(){
+  const pl=plano(ymOf(hoje())),cart=carteira(),alvo=custoVida()*6,ds=divAbertas();
+  const turbo=cart.res<MKT.turboLimite?`Caixinha Turbo Nubank (${MKT.turbo}% do CDI)`:"Tesouro Selic (saque em 1 dia útil)";
+  if(ds.length)return{n:1,tit:"Fase 1 — Quitar as dívidas atrasadas",txt:`Dívida atrasada cobra juros bem mais altos que qualquer investimento rende (um investimento seguro rende uns ${br(cdiM().toFixed(2))}% ao mês). Enquanto existir, a maior parte do que você guarda vai para ela, e um pouco vai formando a reserva para não criar dívida nova.`,acao:[[pl.div,"Pagar "+ds[0].banco,"1ª da fila na aba Dívidas"],[pl.inv,turbo,"Reserva para imprevistos"]],dest:turbo};
+  if(cart.res<alvo){const falta=alvo-cart.res,m=pl.guardar>0?Math.ceil(falta/pl.guardar):0;return{n:2,tit:"Fase 2 — Reserva de emergência",txt:`Alvo: ${R(alvo)} (6 meses de custo de vida). Faltam ${R(falta)}; guardando ${R(pl.guardar)} por mês, você completa em ${m||"—"} ${m===1?"mês":"meses"}. Reserva tem que ser segura e com saque no mesmo dia.`,acao:[[pl.guardar,turbo,cart.res<MKT.turboLimite?`Rende mais que a conta; precisa depositar ${R(MKT.turboMov)} na conta a cada 31 dias`:"Seguro, do governo, rende a Selic"]],dest:turbo};}
+  return{n:3,tit:"Fase 3 — Longo prazo (viver de renda)",txt:"Reserva completa. O que você guarda vai para o longo prazo. Divisão de exemplo para quem está começando e não vende na queda; ajuste ao seu perfil.",acao:[[pl.guardar*.5,"Tesouro IPCA+ (vencimento longo)","Protege da inflação"],[pl.guardar*.3,"ETF de ações de índice amplo","Crescimento"],[pl.guardar*.2,"Fundos imobiliários (FIIs)","Renda mensal"]],dest:"Tesouro IPCA+"};
+}
+function fluxo(){
+  const c=cfg(),hj=hoje();const ev=[];const fd=new Date();fd.setDate(fd.getDate()+35);const fim=fd.getFullYear()+"-"+pad(fd.getMonth()+1)+"-"+pad(fd.getDate());
+  for(const ym of[ymOf(hj),addM(ymOf(hj),1),addM(ymOf(hj),2)]){
+    const t=tot(ym);const sd=ym+"-"+pad(Math.min(c.diaSal,dim(ym)));if(t.h.recebo>0&&sd>hj&&sd<=fim)ev.push({d:sd,v:t.h.recebo,t:"Salário + vales"});
+    for(const k of["itau","nubank","outro"]){const v=t.card[k].ant+t.card[k].nov;const d=ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)));if(v>0&&d>hj&&d<=fim)ev.push({d,v:-v,t:"Fatura "+CNOME[k]})}
+    for(const q of t.gas.q)if(!q.ls.length&&!q.pulou&&q.fim>hj&&q.fim<=fim)ev.push({d:q.fim,v:-GAS().valor,t:"Gasolina (previsto)"});
+    {const cd=ym+"-"+pad(Math.min(+c.casaDia||5,dim(ym)));if(t.casa>0&&cd>hj&&cd<=fim)ev.push({d:cd,v:-t.casa,t:"Ajuda em casa"})}
+    for(const o of t.oc){if(o.card)continue;if(o.data>hj&&o.data<=fim)ev.push({d:o.data,v:o.l.tipo==="entrada"?o.valor:-o.valor,t:o.l.desc})}
+  }
+  ev.sort((a,b)=>a.d<b.d?-1:1);let s=+c.saldoConta||0,min=s,minD=hj;
+  for(const e of ev){s+=e.v;if(s<min){min=s;minD=e.d}}
+  return{ev,min,minD,fim:s};
+}
+function conselho(){
+  const c=cfg(),cart=carteira(),fx=fluxo(),f=fase();
+  if(!c.saldoContaEm)return["a","Informe seu saldo em conta","Em Ajustes, coloque quanto tem na conta hoje. Com ele eu calculo se dá para aplicar ou se vai faltar para as faturas e os Pix agendados."];
+  const col=+c.colchao||0;
+  if(fx.min<0){const v=Math.ceil(-fx.min/10)*10;return["r",`Resgate ${R(v)} até ${dBR(fx.minD)}`,cart.res>0?`Se nada mudar, a conta fica em ${R(fx.min)} em ${dBR(fx.minD)}. Tire esse valor da reserva um dia antes.`:`Se nada mudar, a conta fica em ${R(fx.min)} em ${dBR(fx.minD)}. Corte gastos livres ou adie um Pix agendado.`]}
+  const folga=fx.min-col-Math.max(0,plano(ymOf(hoje())).disp);
+  if(folga>=50)return["g",`Pode aplicar ${R(Math.floor(folga/10)*10)} hoje`,`Mesmo pagando faturas, fixos e agendados dos próximos 35 dias e deixando seu livre do mês e o colchão de ${R(col)}, sobra isso. Destino: ${f.n===1?"pagar "+divAbertas()[0].banco+" ou "+f.dest:f.dest}.`];
+  return["","Não mexa hoje",`A conta cobre os compromissos dos próximos 35 dias (menor saldo previsto: ${R(fx.min)} em ${dBR(fx.minD)}), sem sobra para aplicar.`];
+}
+

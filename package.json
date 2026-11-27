@@ -1,0 +1,13 @@
+{
+  "name": "meu-dinheiro",
+  "version": "1.0.0",
+  "description": "Controle financeiro pessoal: holerite automático, faturas por fechamento, plano do mês, gasolina por quinzena, dívidas e investimentos.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

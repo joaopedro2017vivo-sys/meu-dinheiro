@@ -1,0 +1,108 @@
+# Meu Dinheiro
+
+Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, paga fatura de cartão, abastece toda quinzena e ajuda em casa. O app calcula o holerite sozinho, coloca cada compra na fatura certa e responde todo dia a pergunta que importa: **quanto eu ainda posso gastar hoje?**
+
+**[Abrir a demonstração](https://joaopedro2017vivo-sys.github.io/meu-dinheiro/)** (dados fictícios; o que você mudar fica só no seu navegador)
+
+<p align="center">
+  <img src="docs/img/inicio.png" alt="Tela inicial com o quanto pode gastar hoje e o mapa do mês" width="780">
+</p>
+<p align="center">
+  <img src="docs/img/celular-inicio.png" alt="Tela inicial no celular" width="260">
+  <img src="docs/img/celular-gasolina.png" alt="Gasolina por quinzena no celular" width="260">
+</p>
+
+## O que ele faz
+
+| | |
+|---|---|
+| **Pode gastar hoje** | O que sobra do mês, já sem contas, ajuda em casa e o que você decidiu guardar, dividido pelos dias que faltam. |
+| **Mapa do mês** | Uma régua só, mostrando para onde vai cada real que entra: casa, faturas, fixos, gasolina, dívidas, reserva e o livre. |
+| **Holerite automático** | Salário líquido com INSS progressivo e IR de 2026 (isenção até R$ 5 mil), vales pelos dias úteis do mês (com feriados), 13º em novembro e dezembro, horas extras com DSR e faltas. |
+| **Faturas pelo fechamento** | Cada compra no cartão cai na fatura certa pelo dia de fechamento; compra parcelada é lançada uma vez só. |
+| **Gasolina por quinzena** | Botão "Abasteci". Se a quinzena acabar sem lançamento, o app pergunta se pode lançar; se você abastecer mais que o previsto, ele avisa. |
+| **Ajuda em casa** | Valor fixo ou % do que recebe, separado antes de tudo. |
+| **Dívidas** | Fila de pagamento e cronograma mês a mês, usando o que dá para separar em cada mês. |
+| **Investir** | Olha os próximos 35 dias (salário, faturas, Pix agendados) e diz se dá para aplicar, se precisa resgatar ou se é melhor não mexer, e em qual fase você está: quitar dívidas, montar reserva ou longo prazo. |
+| **Próximos meses** | Sobra prevista nos próximos 12 meses com parcelas, fixos e agendados. |
+
+<p align="center">
+  <img src="docs/img/plano.png" alt="Plano do mês" width="390">
+  <img src="docs/img/dividas.png" alt="Dívidas e cronograma" width="390">
+</p>
+
+## Como as contas funcionam
+
+**Plano do mês**
+
+```
+entra (salário líquido + vales + extras)
+− faturas de cartão − fixos − gasolina − ajuda em casa
+= sobra depois das contas
+  guardar = o menor entre 20% do que entra e 50% da sobra
+            (enquanto houver dívida, 75% disso vai para ela)
+  livre   = sobra − guardar
+pode gastar hoje = (livre − o que já gastou no Pix/débito) ÷ dias que faltam
+```
+
+Todas as porcentagens mudam em Ajustes.
+
+**Fatura do cartão:** compra feita no dia do fechamento ou depois entra na fatura do mês seguinte; antes, na do mês.
+
+**Gasolina:** o plano reserva o valor previsto em cada quinzena (dias 1–15 e 16–fim) até você lançar o abastecimento. Lançou mais que o previsto? O app avisa quanto passou.
+
+As regras estão cobertas por testes em [`tests/calculos.test.mjs`](tests/calculos.test.mjs).
+
+## Estrutura
+
+```
+src/
+  index.html        esqueleto da página (topo, abas, barra do celular)
+  styles.css        visual: cartões, mapa do mês, tema claro e escuro
+  js/
+    01-constantes   categorias, formas de pagamento, tabelas INSS/IR, feriados
+    02-util         datas, moeda, formatação
+    03-estado       dados em memória e salvamento
+    04-holerite     salário líquido, vales, 13º, horas extras
+    05-motor        em que mês cada lançamento conta, totais e plano do mês
+    055-gasolina    abastecimentos por quinzena e perguntas
+    06-dividas      fila e cronograma
+    07-investir     fase, fluxo de caixa de 35 dias, aplicar ou resgatar
+    08-avisos       alertas automáticos
+    20-telas        todas as telas
+    30-rotas        navegação
+    40-eventos      cliques e formulários
+    45-demo         dados fictícios da demonstração
+    50-dados        carregar e sincronizar
+scripts/build.mjs   junta tudo num único HTML (dist/)
+tests/              testes das contas (node --test)
+```
+
+Sem frameworks e sem dependências: HTML, CSS e JavaScript puros, num arquivo só depois do build.
+
+## Rodar no seu computador
+
+Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
+
+```bash
+node --test               # roda os testes
+node scripts/build.mjs    # gera dist/index.html (demonstração) e dist/app.html
+```
+
+Depois é só abrir `dist/index.html` no navegador.
+
+A cada envio para a branch `main`, o GitHub Actions roda os testes, gera o build e publica a demonstração no GitHub Pages.
+
+## Privacidade
+
+Este repositório tem só código e dados fictícios. A versão de uso pessoal roda no Claude, com os dados guardados na conta do usuário. Na demonstração, tudo fica no `localStorage` do navegador de quem abre.
+
+## Aviso
+
+As sugestões de investimento seguem uma regra geral (dívidas → reserva → longo prazo) e não são recomendação de consultor. As tabelas de INSS e IR são as de 2026.
+
+## Autor
+
+**João Pedro Monteiro de Azevedo**, estudante de Engenharia Civil no IFG, em Formosa (GO). Projeto feito com a ajuda do [Claude](https://claude.ai).
+
+Licença [MIT](LICENSE).

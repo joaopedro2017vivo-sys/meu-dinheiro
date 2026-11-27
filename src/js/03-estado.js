@@ -1,0 +1,14 @@
+/* ---------- estado ---------- */
+const S={cfg:null,l:{},d:{},i:{},f:{}};
+let col=null,modo="carregando",mes=ymOf(hoje()),undo=null,editId=null,tipoL="gasto";
+const DEF={sal:0,vt:0,va:0,diaSal:5,dep:0,treze:true,descVT:false,fech:{itau:5,nubank:8,outro:5},venc:{itau:12,nubank:15,outro:12},gas:{valor:200,forma:"Pix",desde:"2026-11-16",skip:{}},casaV:0,casaTipo:"R$",casaDia:5,pctG:20,pctMax:50,pctDiv:75,colchao:300,pagDiv:0,rendaDesejada:3000,taxaReal:0.5,retirada:0.4,custoVida:0,saldoConta:0,saldoContaEm:"",lim:{},tipoCat:{},mesAj:{}};
+const cfg=()=>{const c=Object.assign({},DEF,S.cfg||{});c.fech=Object.assign({},DEF.fech,c.fech);c.venc=Object.assign({},DEF.venc,c.venc);return c};
+const ess=cat=>{const t=cfg().tipoCat[cat];return t?t==="Essencial":ESS0.has(cat)};
+const bucket=id=>id[0]==="l"?S.l:id[0]==="d"?S.d:id[0]==="i"?S.i:S.f;
+function aplicar(id,obj){if(id==="cfg"){S.cfg=obj;return}const b=bucket(id);if(obj)b[id]=obj;else delete b[id]}
+function local(){try{localStorage.setItem(DEMO?"meudinheiro-demo":"meudinheiro2",JSON.stringify(S))}catch(e){}}
+async function salvar(id,obj,quiet){aplicar(id,obj);if(!quiet)render();if(col){try{await col.doc(id).set(obj)}catch(e){erroDb(e)}}else local()}
+async function apagar(id){const b=bucket(id);const old=b[id];aplicar(id,null);render();if(col){try{await col.doc(id).delete()}catch(e){erroDb(e)}}else local();return old}
+function erroDb(e){$("#sync").textContent=e&&e.code==="quota_exceeded"?"Espaço cheio: apague lançamentos antigos para salvar novos.":"Não consegui salvar agora. Tente de novo em instantes."}
+function toast(msg,fn){$("#tmsg").textContent=msg;undo=fn;$("#tundo").style.display=fn?"":"none";$("#toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("#toast").style.display="none",6000)}
+

@@ -1,0 +1,58 @@
+/* ---------- motor: em que mês cada coisa conta ---------- */
+function mesConta(l){
+  if(l.mes)return l.mes;const ym=ymOf(l.data);
+  if(l.tipo!=="entrada"&&CARD(l.forma)){const f=+cfg().fech[CK(l.forma)]||0;if(!f)return addM(ym,1);return+l.data.slice(8,10)>=f?addM(ym,1):ym}
+  return ym;
+}
+function ocorr(ym){
+  const out=[];
+  for(const l of Object.values(S.l)){
+    if(!l||!l.data)continue;if(l.fixo&&l.cat==="Gasolina"&&GAS().valor)continue;const ini=mesConta(l);const d=diffM(ini,ym);if(d<0)continue;
+    let k=0,n=Math.max(1,+l.parc||1);
+    if(l.fixo){if(l.ate&&ym>l.ate)continue}else if(d>=n)continue;else k=d+1;
+    const dia=Math.min(+l.data.slice(8,10),dim(ym));const card=l.tipo!=="entrada"&&CARD(l.forma);
+    const data=card?ym+"-"+pad(Math.min(+cfg().venc[CK(l.forma)]||10,dim(ym))):(l.fixo||d>0?ym+"-"+pad(dia):l.data);
+    let st="";if(AGEND(l.forma)){const ov=l.pagos&&l.pagos[ym];st=ov===true?"Pago":ov===false?"Agendado":data<=hoje()?"Pago":"Agendado"}
+    out.push({l,ym,data,valor:+l.valor||0,k,n:l.fixo?0:n,st,card});
+  }
+  return out.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0);
+}
+const FAT=ym=>S.f["f_"+ym]||{};
+function casaMes(ym,h){const c=cfg();const v=+c.casaV||0;if(!v)return 0;return c.casaTipo==="%"?r2((h||holerite(ym)).recebo*v/100):v}
+function tot(ym){
+  const h=holerite(ym),oc=ocorr(ym),fa=FAT(ym);
+  const t={h,oc,entExtra:0,ent:0,card:{itau:{ant:+fa.itau||0,nov:0},nubank:{ant:+fa.nubank||0,nov:0},outro:{ant:+fa.outro||0,nov:0}},fixos:0,pix:0,varPix:0,gasPix:0,gasRes:0,inv:0,divPg:0,porCat:{},novasCartao:0};
+  for(const o of oc){
+    if(o.l.tipo==="entrada"){t.entExtra+=o.valor;continue}
+    const cat=o.l.cat||"Outros";
+    if(cat==="Investimento"){t.inv+=o.valor;continue}
+    t.porCat[cat]=(t.porCat[cat]||0)+o.valor;
+    if(o.card)t.card[CK(o.l.forma)].nov+=o.valor;else if(o.l.fixo)t.fixos+=o.valor;else{t.pix+=o.valor;if(cat==="Dívidas")t.divPg+=o.valor;else if(cat==="Gasolina")t.gasPix+=o.valor;else t.varPix+=o.valor}
+  }
+  const ant=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;if(ant)t.porCat["Faturas antigas (já devia)"]=ant;
+  t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+t.card[k].ant+t.card[k].nov,0);
+  t.gas=gasMes(ym);t.gasRes=t.gas.reserva;if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
+  t.casa=casaMes(ym,h);if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
+  t.ent=h.recebo+t.entExtra;t.gasto=t.cartoes+t.fixos+t.casa+t.pix+t.gasRes;t.saldo=t.ent-t.gasto-t.inv;
+  for(const o of ocorr(addM(ym,1)))if(o.card&&mesConta(o.l)===addM(ym,1)&&ymOf(o.l.data)===ym)t.novasCartao+=o.valor;
+  return t;
+}
+const divAbertas=()=>Object.values(S.d).filter(d=>d&&!d.pago&&+d.saldo>0).sort((a,b)=>(a.ordem||99)-(b.ordem||99)||(+b.juros||0)-(+a.juros||0));
+const totDiv=()=>divAbertas().reduce((s,d)=>s+(+d.saldo||0),0);
+function plano(ym,semLim){
+  const c=cfg(),t=tot(ym);
+  const base=t.ent-t.cartoes-t.fixos-t.casa-t.gasPix-t.gasRes;
+  const guardar=Math.max(0,Math.min(t.ent*c.pctG/100,base*c.pctMax/100));
+  const div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
+  const livreTot=Math.max(0,base-guardar);const disp=livreTot-t.varPix;
+  const hj=hoje(),cur=ymOf(hj);const dias=ym===cur?dim(ym)-(+hj.slice(8))+1:ym>cur?dim(ym):0;
+  const lim={};if(!semLim)for(const cat of CATS){
+    if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
+    const fx=Object.values(S.l).filter(l=>l&&l.fixo&&l.cat===cat&&l.tipo!=="entrada").reduce((s,l)=>s+(+l.valor||0),0);
+    if(cat==="Gasolina"&&GAS().valor){lim[cat]={v:GAS().valor*2,auto:true};continue}
+    const h=hist(ym,cat);lim[cat]={v:Math.max(fx,h?Math.round(h*.9):0),auto:true};
+  }
+  return{t,base,guardar,div,inv,livreTot,disp,dias,porDia:dias?Math.max(0,disp)/dias:0,lim};
+}
+function hist(ym,cat){let s=0,n=0;for(let k=1;k<=3;k++){const t=tot(addM(ym,-k));const v=t.porCat[cat]||0;if(t.oc.length){s+=v;n++}}return n?s/n:0}
+

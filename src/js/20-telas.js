@@ -1,0 +1,226 @@
+/* ---------- telas ---------- */
+const V={};
+V.inicio=()=>{
+  if(!S.cfg)return modo==="carregando"?'<p class="note">Carregando seus dados…</p>':boasVindas();
+  const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=ymOf(hoje());const cs=conselho();
+  const topo=pl.dias?`<div class="lbl">${mes===cur?"Pode gastar hoje":"Poderá gastar por dia"}</div><div class="big">${R(pl.porDia)}</div><div class="note">${R(Math.max(0,pl.disp))} livres ÷ ${pl.dias} dias${mes===cur?" até o fim do mês":""}</div>`:`<div class="lbl">Sobrou no mês</div><div class="big">${R(t.saldo)}</div><div class="note">Mês encerrado</div>`;
+  const top=Object.entries(t.porCat).sort((a,b)=>b[1]-a[1]).slice(0,7);const perg=gasPerguntas();
+  return`${+cfg().casaV?"":casaForm()}${perg.length?gasPergunta(perg[0],perg.length):""}
+  <div class="hero"><section class="p blue">${topo}
+    <div class="chips"><div class="chip"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div></div><div class="chip"><div class="lbl">Gastou</div><div class="num">${R(t.gasto)}</div></div><div class="chip"><div class="lbl">Sobrou</div><div class="num">${R(t.saldo)}</div></div></div>
+    <div class="acts"><a href="#lancar"><svg class="i"><use href="#i-plus"/></svg>Lançar gasto</a><button data-act="gasRapido"><svg class="i"><use href="#i-fuel"/></svg>Abasteci ${R(GAS().valor||200)}</button><a href="#ajustes" class="ghost">Atualizar saldo</a></div></section>
+    <section class="p"><div class="lbl">Hoje com o seu dinheiro</div><div class="do ${cs[0]==="r"?"neg":cs[0]==="g"?"pos":cs[0]==="a"?"warn":""}">${esc(cs[1])}</div><p class="note" style="margin:0">${cs[2]}</p>
+      <h3>Avisos</h3>${alertHTML(alertas())||'<div class="alert g"><b>Tudo em ordem</b>Nenhum alerta.</div>'}</section></div>
+  <section class="p" style="margin-bottom:14px"><div class="row"><h2 style="margin:0">Mapa de ${nomeM(mes)}</h2><span class="note">para onde vai cada real que entra</span></div>${mapa(pl)}</section>
+  <div class="grid">
+    ${GAS().valor?`<section class="p"><div class="row"><h2>Gasolina</h2><a class="lk" href="#gasolina">Detalhes →</a></div>${gasResumo(mes)}</section>`:""}
+    <section class="p"><h2>Para onde foi o dinheiro</h2>${top.length?top.map(([k,v])=>catBar(k,v,pl.lim[k]?pl.lim[k].v:0)).join(""):'<p class="note">Nada em '+nomeM(mes)+'.</p>'}<button class="lk" data-go="plano">Todas as categorias e limites →</button></section>
+    <section class="p"><h2>Próximas faturas</h2>${faturasMini()}<button class="lk" data-go="cartoes">Ver cartões →</button></section>
+    <section class="p"><h2>Dívidas e reserva</h2>${divMini()}<button class="lk" data-go="investir">Ver onde investir →</button></section>
+    <section class="p"><h2>Comparado ao mês anterior</h2><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="kpi"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div>${delta(t.ent,ta.ent,true)}</div>
+      <div class="kpi"><div class="lbl">Cartões</div><div class="num">${R(t.cartoes)}</div>${delta(t.cartoes,ta.cartoes)}</div>
+      <div class="kpi"><div class="lbl">Pix / débito</div><div class="num">${R(t.pix)}</div>${delta(t.pix,ta.pix)}</div>
+      <div class="kpi"><div class="lbl">Fixos</div><div class="num">${R(t.fixos)}</div>${delta(t.fixos,ta.fixos)}</div>
+      <div class="kpi"><div class="lbl">Gastou</div><div class="num">${R(t.gasto)}</div>${delta(t.gasto,ta.gasto)}</div>
+      <div class="kpi"><div class="lbl">Sobrou</div><div class="num ${t.saldo<0?"neg":"pos"}">${R(t.saldo)}</div>${delta(t.saldo,ta.saldo,true)}</div></div></section>
+  </div>`;
+};
+/* o mapa do mês: uma régua com tudo que sai do que entrou */
+function mapa(pl){
+  const t=pl.t,E=Math.max(0,t.ent);const gasolina=t.gasPix+t.gasRes;
+  const usado=Math.min(t.varPix,pl.livreTot),resto=Math.max(0,pl.livreTot-t.varPix),estouro=Math.max(0,t.varPix-pl.livreTot);
+  const seg=[["Ajuda em casa",t.casa,"--m-casa"],["Faturas de cartão",t.cartoes,"--m-cont"],["Fixos",t.fixos,"--m-fixo"],["Gasolina",gasolina,"--m-gas"],["Guardar: dívidas",pl.div,"--m-div"],["Guardar: reserva",pl.inv,"--m-res"],["Livre: já gastou",usado,"--m-uso"],["Livre: ainda tem",resto,"--m-livre"]].filter(x=>x[1]>0.004);
+  const soma=seg.reduce((s,x)=>s+x[1],0);const falta=Math.max(0,soma+estouro-E);const tot_=Math.max(E,soma)||1;
+  return`<div class="map" role="img" aria-label="Mapa do mês">${seg.map(([n,v,c])=>`<i title="${esc(n)}: ${R(v)}" style="width:${v/tot_*100}%;background:var(${c})"></i>`).join("")}</div>
+  <div class="leg">${seg.map(([n,v,c])=>`<div><b style="background:var(${c})"></b><span>${esc(n)}</span><span class="num">${R(v)}</span><span class="note">${E?Math.round(v/E*100):0}%</span></div>`).join("")}</div>
+  ${falta>0.5||pl.base<0?`<div class="alert r"><b>Não cabe tudo: faltam ${R(Math.max(falta,-pl.base))}</b>O que entrou (${R(E)}) não cobre as contas deste mês.</div>`:estouro>0?`<div class="alert r"><b>Passou do livre em ${R(estouro)}</b>Os gastos do dia a dia já passaram do que estava livre.</div>`:""}`;
+}
+function gasResumo(ym){
+  const g=gasMes(ym),G=GAS();const ico={ok:"✔",pendente:"?",agora:"…",futura:"",pulou:"–"};
+  const card=q=>`<div class="q ${q.st==="ok"?"ok":q.st==="pendente"?"pend":""}"><div class="lbl">${q.q}ª quinzena</div><div class="num" style="font-size:18px">${q.ls.length?R(q.v):q.pulou?"não abasteceu":R(G.valor)+" previsto"}</div><div class="note">${q.ls.length?q.ls.length+" abastecimento"+(q.ls.length>1?"s":"")+(q.extra?` · <span class="neg">+${R(q.extra)}</span>`:""):q.st==="pendente"?"não lançado":q.st==="agora"?"quinzena atual":q.pulou?"marcado":"ainda vai"} ${ico[q.st]}</div></div>`;
+  const dif=g.lancado-g.previsto,fech=g.q.every(q=>q.ls.length||q.pulou);
+  const ant=gasMes(addM(ym,-1)).lancado;
+  return`<div class="gas">${g.q.map(card).join("")}</div>
+  <div class="row" style="margin-top:6px"><span>Abasteceu no mês</span><span class="num">${R(g.lancado)} <span class="note">/ ${R(g.previsto)}</span></span></div>
+  ${dif>0.004?`<div class="alert a"><b>Você abasteceu ${R(dif)} a mais que o previsto</b>Previsto: ${R(G.valor)} por quinzena.${ant?` No mês anterior foram ${R(ant)}.`:""}</div>`:fech&&dif<-0.004?`<div class="alert g"><b>Gastou ${R(-dif)} a menos que o previsto</b>Esse dinheiro volta para o livre do mês.</div>`:""}`;
+}
+function gasPergunta(p,n){
+  const G=GAS();return`<section class="p ask" style="margin-bottom:14px"><div class="lbl">Gasolina${n>1?` · ${n} quinzenas sem lançamento`:""}</div><h2 style="margin:4px 0 6px">Você abasteceu na ${qNome(p.ym,p.q)}?</h2>
+  <p class="note" style="margin:0 0 10px">Não achei abastecimento lançado entre ${dBR(p.ini)} e ${dBR(p.fim)}. Posso lançar os ${R(G.valor)} de sempre?</p>
+  <div class="btns" style="margin-top:0"><button class="btn g" data-act="gasSim" data-ym="${p.ym}" data-q="${p.q}">Sim, lançar ${R(G.valor)}</button><button class="btn s" data-act="gasOutro" data-ym="${p.ym}" data-q="${p.q}">Foi outro valor</button><button class="btn s" data-act="gasNao" data-ym="${p.ym}" data-q="${p.q}">Não abasteci</button></div>
+  <div id="gasBox"></div></section>`;
+}
+V.gasolina=()=>{
+  const G=GAS(),ms=[0,-1,-2,-3,-4,-5].map(k=>addM(mes,k)).filter((ym,i)=>i===0||ym>=ymOf(G.desde));
+  return`<div class="grid"><section class="p"><h2>Abasteci</h2><form id="fG"><div class="f3"><div><label for="gv">Valor (R$)</label><input id="gv" inputmode="decimal" value="${br(G.valor||200)}"></div><div><label for="gf">Pagou com</label><select id="gf">${FORMAS.map(f=>`<option ${G.forma===f?"selected":""}>${f}</option>`).join("")}</select></div><div><label for="gd">Data</label><input id="gd" type="date" value="${hoje()}"></div></div>
+   <label for="gp">Posto (opcional)</label><input id="gp" placeholder="Ex.: Shell da GO-116">
+   <div class="btns"><button class="btn">Lançar abastecimento</button></div></form>
+   <p class="note">Previsto: ${R(G.valor)} por quinzena. Se uma quinzena terminar sem lançamento, o app pergunta na tela inicial. Mude o valor em Ajustes.</p>
+   ${gasPerguntas().map(p=>gasPergunta(p,1)).join("")}</section>
+   <section class="p"><h2>${nomeM(mes)}</h2>${gasResumo(mes)}
+   <h3>Histórico</h3>${ms.map(ym=>{const g=gasMes(ym);return`<div class="row" style="margin:6px 0"><span>${nomeM(ym)}</span><span class="num ${g.lancado>g.previsto+.004?"neg":""}">${R(g.lancado)} <span class="note">/ ${R(g.previsto)}</span></span></div>`}).join("")}
+   <h3>Abastecimentos lançados</h3>${Object.values(S.l).filter(ehGas).sort((a,b)=>a.data<b.data?1:-1).slice(0,12).map(l=>`<div class="row" style="margin:6px 0"><span>${dBR(l.data)} · ${esc(l.desc)} <span class="note">${esc(l.forma)}</span></span><span class="num">${R(l.valor)}</span><button class="lk" data-act="ed" data-id="${esc(l.id)}">Editar</button></div>`).join("")||'<p class="note">Nenhum ainda.</p>'}</section></div>`;
+};
+V.mais=()=>`<div class="tiles">${[["cartoes","i-card","Cartões","Faturas do Itaú e Nubank"],["dividas","i-debt","Dívidas","Fila e cronograma"],["investir","i-grow","Investir","Aplicar, resgatar e reserva"],["gasolina","i-fuel","Gasolina","Abastecimentos por quinzena"],["salario","i-pay","Salário","Holerite calculado sozinho"],["futuro","i-cal","Próximos meses","Sobra prevista em 12 meses"],["ajustes","i-gear","Ajustes","Salário, casa, cartões, limites"]].map(([h,i,n,d])=>`<a class="tile" href="#${h}"><svg class="i"><use href="#${i}"/></svg><div><b>${n}</b><span>${d}</span></div></a>`).join("")}</div>`;
+function catBar(k,v,lim){const p=lim?Math.min(100,v/lim*100):v>0?100:0;const cor=lim&&v>lim+.005?"var(--red)":lim&&v>=lim*.8?"var(--amb)":k.startsWith("Faturas")?"var(--mut)":"var(--co2)";return`<div class="cat" style="${!v&&!lim?"opacity:.45":""}"><div class="row"><span>${esc(k)}</span><span class="r num">${R(v)}${lim?` <span class="note">/ ${R(lim)}</span>`:""}</span></div><div class="bar" style="height:8px"><i style="width:${p}%;background:${cor}"></i></div></div>`}
+function faturasMini(){const ms=[0,1,2,3,4,5].map(k=>addM(mes,k));const ts=ms.map(ym=>tot(ym));const mx=Math.max(1,...ts.map(t=>t.cartoes));
+  return ms.map((ym,i)=>{const t=ts[i],it=t.card.itau.ant+t.card.itau.nov,nu=t.card.nubank.ant+t.card.nubank.nov,ou=t.card.outro.ant+t.card.outro.nov;return`<div class="mrow"><span class="num">${curtoM(ym)}</span><div class="stk"><i style="width:${it/mx*100}%;background:var(--itau)"></i><i style="width:${nu/mx*100}%;background:var(--nu)"></i><i style="width:${ou/mx*100}%;background:var(--mut)"></i></div><span class="r num">${R(t.cartoes)}</span></div>`}).join("")+`<p class="note"><span style="color:var(--itau)">■</span> Itaú &nbsp;<span style="color:var(--nu)">■</span> Nubank</p>`}
+function divMini(){const ds=divAbertas(),cr=cronograma(),cart=carteira(),alvo=custoVida()*6;
+  return`<div class="row" style="margin:6px 0"><span>Dívidas atrasadas</span><span class="num ${ds.length?"neg":"pos"}">${R(totDiv())}</span></div>${ds.length?`<div class="row" style="margin:6px 0"><span>Próxima a pagar</span><span class="r">${esc(ds[0].banco)}</span></div><div class="row" style="margin:6px 0"><span>Livre das dívidas em</span><span class="r">${cr.fim?nomeM(cr.fim):"—"}</span></div>`:""}
+  <div class="row" style="margin:12px 0 6px"><span>Reserva</span><span class="num">${R(cart.res)} <span class="note">/ ${R(alvo)}</span></span></div><div class="bar"><i style="width:${alvo?Math.min(100,cart.res/alvo*100):0}%;background:var(--grn)"></i></div>`}
+function casaForm(){const c=cfg();return`<section class="p" style="margin-bottom:14px;border-color:var(--co2)"><h2>Quanto você separa para ajudar em casa?</h2><p class="note">Esse dinheiro sai primeiro, junto com as contas. O plano, o quanto pode gastar por dia, as dívidas e os investimentos passam a contar sem ele.</p>
+  <form id="fC"><div class="f3"><div><label for="cv">Valor</label><input id="cv" inputmode="decimal" required placeholder="Ex.: 500 ou 20"></div><div><label for="ct">Como</label><select id="ct"><option value="R$">R$ fixo por mês</option><option value="%">% do que recebo</option></select></div><div><label for="cd">Dia que entrega</label><input id="cd" type="number" min="1" max="31" value="${esc(c.casaDia||c.diaSal||5)}"></div></div>
+  <div class="btns"><button class="btn">Separar todo mês</button></div></form></section>`}
+function boasVindas(){return`<section class="p" style="max-width:640px"><h2>Vamos configurar em 1 minuto</h2><p class="note">Com o salário bruto o app calcula sozinho INSS, IR, vales e 13º, e monta o plano do mês.</p>
+  <form id="fOn"><div class="f2"><div><label for="o1">Salário bruto (R$)</label><input id="o1" inputmode="decimal" required></div><div><label for="o3">Dia que o salário cai</label><input id="o3" type="number" min="1" max="31" value="5"></div>
+  <div><label for="o2">Auxílio transporte por dia (R$)</label><input id="o2" inputmode="decimal" placeholder="0"></div><div><label for="o4">Auxílio alimentação por dia (R$)</label><input id="o4" inputmode="decimal" placeholder="0"></div>
+  <div><label for="o5">Quanto tem na conta hoje (R$)</label><input id="o5" inputmode="decimal" placeholder="0"></div></div>
+  <div class="btns"><button class="btn">Começar</button></div></form></section>`}
+
+V.lancar=()=>{
+  const l=editId?S.l[editId]:null;const tp=l?l.tipo||"gasto":tipoL;const ent=tp==="entrada";
+  const cats=ent?CATS_E:[...CATS,...CATX];const forma=l?.forma||"Pix";
+  return`<section class="p" style="max-width:720px"><h2>${l?"Editar lançamento":"Novo lançamento"}</h2>
+  <div class="seg"><button type="button" data-tipo="gasto" class="${!ent?"on":""}">Gasto</button><button type="button" data-tipo="entrada" class="${ent?"on":""}">Entrada extra</button></div>
+  <form id="fL"><div class="f2">
+   <div><label for="ld">O que foi</label><input id="ld" required placeholder="${ent?"Ex.: freela de projeto":"Ex.: posto Shell, ifood, mercado"}" value="${esc(l?.desc)}" autocomplete="off"></div>
+   <div><label for="lv">${ent?"Valor":"Valor TOTAL da compra"} (R$)</label><input id="lv" required inputmode="decimal" placeholder="0,00" value="${l?br(r2((+l.valor||0)*(l.fixo?1:Math.max(1,+l.parc||1)))):""}"></div>
+   <div><label for="ldt">Data</label><input id="ldt" type="date" required value="${l?.data||hoje()}"></div>
+   ${ent?"":`<div><label for="lf">Pagou com</label><select id="lf">${FORMAS.map(f=>`<option ${forma===f?"selected":""}>${f}</option>`).join("")}${FORMAS.includes(forma)?"":`<option selected>${esc(forma)}</option>`}</select></div>`}
+   <div><label for="lc">Categoria <span id="lca" class="note"></span></label><select id="lc">${cats.map(c=>`<option ${(l?l.cat===c:c===(ent?"Outros":"Outros"))?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+   ${ent?"":`<div><label for="lp">Em quantas vezes</label><input id="lp" type="number" min="1" max="72" value="${l?.parc||1}"></div>`}
+  </div>
+  <p id="lInfo" class="note" style="margin:10px 0 0"></p>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:12px"><input id="lfx" type="checkbox" style="width:22px;min-height:22px" ${l?.fixo?"checked":""}> Repete todo mês (aluguel, assinatura, Pix agendado mensal)</label>
+  <div class="btns"><button class="btn">${l?"Salvar":"Lançar"}</button>${l?'<button type="button" class="btn s" data-act="cancel">Cancelar</button><button type="button" class="btn d" data-act="delL" data-id="'+esc(editId)+'">Excluir</button>':""}</div>
+  <p class="note">A categoria é escolhida pela descrição. No cartão, coloque o valor total e as vezes: cada parcela cai sozinha na fatura certa, pelo dia de fechamento.</p></form></section>`;
+};
+function infoLanc(){const el=$("#lInfo");if(!el)return;const f=$("#lf")?.value,dt=$("#ldt")?.value,v=num($("#lv")?.value),p=Math.max(1,+($("#lp")?.value)||1);if(!dt){el.textContent="";return}
+  const m=mesConta({tipo:"gasto",forma:f||"Pix",data:dt});const parc=p>1?`${p}x de ${R(v/p)}`:"";
+  el.textContent=f&&CARD(f)?`Cai na fatura de ${nomeM(m)}${parc?" · "+parc+", até "+nomeM(addM(m,p-1)):""}.`:parc?`${parc}, de ${nomeM(m)} a ${nomeM(addM(m,p-1))}.`:""}
+
+V.extrato=()=>{
+  const t=tot(mes);const q=(V.q||"").toLowerCase();const fF=V.fF||"";
+  const oc=t.oc.filter(o=>(!fF||(fF==="Entrada"?o.l.tipo==="entrada":fF==="Cartões"?o.card:o.l.forma===fF))&&(!q||(o.l.desc+" "+o.l.cat).toLowerCase().includes(q)));
+  return`<section class="p w"><div class="row" style="flex-wrap:wrap"><h2>Extrato de ${nomeM(mes)}</h2><button class="btn" data-go="lancar">+ Lançar</button></div>
+  <div class="f2" style="margin-bottom:6px"><div><label for="q">Buscar</label><input id="q" value="${esc(V.q||"")}" placeholder="descrição ou categoria"></div><div><label for="ff">Mostrar</label><select id="ff"><option value="">Tudo</option>${["Cartões",...FORMAS,"Entrada"].map(f=>`<option ${fF===f?"selected":""}>${f}</option>`).join("")}</select></div></div>
+  ${oc.length?`<table class="stack"><thead><tr><th>Quando</th><th>O que foi</th><th>Categoria</th><th>Pagou com</th><th class="r">Valor</th><th></th></tr></thead><tbody>${oc.map(o=>`<tr><td>${o.card?`<span class="tag ${CK(o.l.forma)==="itau"?"it":"nu"}">fatura</span>`:dBR(o.data)}</td><td>${esc(o.l.desc)}${o.n>1?` <span class="tag">${o.k}/${o.n}</span>`:""}${o.l.fixo?' <span class="tag">fixo</span>':""}${o.st?` <button class="tag ${o.st==="Pago"?"pg":"ag"}" data-act="st" data-id="${esc(o.l.id)}" title="Tocar para trocar">${o.st}</button>`:""}<div class="note">${o.card||o.l.fixo||o.k>1?"comprado em "+dBR(o.l.data):""}</div></td><td>${esc(o.l.cat)}</td><td>${esc(o.l.tipo==="entrada"?"Entrada":o.l.forma)}</td><td class="r ${o.l.tipo==="entrada"?"pos":""}">${o.l.tipo==="entrada"?"+":""}${R(o.valor)}</td><td><button class="lk" data-act="ed" data-id="${esc(o.l.id)}">Editar</button></td></tr>`).join("")}</tbody></table>`:`<p class="note">Nada${q||fF?" com esse filtro":""} em ${nomeM(mes)}.</p>`}
+  <div class="row" style="margin-top:12px"><span class="lbl">${oc.length} lançamento(s)</span><span class="num">${R(oc.filter(o=>o.l.tipo!=="entrada").reduce((s,o)=>s+o.valor,0))} em saídas</span></div>
+  ${t.casa?`<p class="note">Mais ${R(t.casa)} de ajuda em casa, separados sozinhos.</p>`:""}${t.cartoes-t.card.itau.nov-t.card.nubank.nov-t.card.outro.nov>0?`<p class="note">Mais ${R(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)} de faturas que você já devia (aba Cartões).</p>`:""}</section>`;
+};
+
+V.cartoes=()=>{
+  const c=cfg(),ms=[-1,0,1,2,3,4,5,6,7,8,9,10].map(k=>addM(ymOf(hoje()),k));
+  const linha=ym=>{const t=tot(ym);return`<tr class="${ym===mes?"cur":""}"><td>${curtoM(ym)}</td>${["itau","nubank"].map(k=>`<td class="r"><input aria-label="${CNOME[k]} já devia ${curtoM(ym)}" inputmode="decimal" data-fat="${ym}" data-k="${k}" value="${t.card[k].ant?br(r2(t.card[k].ant)):""}" placeholder="0"></td><td class="r">${R(t.card[k].nov)}</td><td class="r"><b>${R(t.card[k].ant+t.card[k].nov)}</b></td>`).join("")}<td class="r"><b>${R(t.cartoes)}</b></td></tr>`};
+  const resto=ms.filter(ym=>ym>=ymOf(hoje())).reduce((s,ym)=>s+tot(ym).cartoes,0);
+  const parc=Object.values(S.l).filter(l=>l&&!l.fixo&&(+l.parc||1)>1&&CARD(l.forma)).map(l=>({l,fim:addM(mesConta(l),(+l.parc)-1)})).filter(x=>x.fim>=ymOf(hoje())).sort((a,b)=>a.fim<b.fim?-1:1);
+  return`<section class="p w"><h2>Faturas dos cartões</h2><p class="note">"Já devia" é o que estava na fatura antes de você começar a lançar (amarelo na planilha): quando a fatura chegar diferente, digite o valor certo. "Compras novas" vem sozinho dos seus lançamentos. Fechamento: Itaú dia ${c.fech.itau}, Nubank dia ${c.fech.nubank}.</p>
+  <div class="scroll"><table><thead><tr><th>Mês</th><th class="r" style="color:var(--itau)">Itaú já devia</th><th class="r">Itaú novas</th><th class="r">Itaú total</th><th class="r" style="color:var(--nu)">Nubank já devia</th><th class="r">Nubank novas</th><th class="r">Nubank total</th><th class="r">Total</th></tr></thead><tbody>${ms.map(linha).join("")}</tbody></table></div>
+  <div class="row" style="margin-top:12px"><span>Ainda falta pagar nos cartões (deste mês em diante)</span><span class="num">${R(resto)}</span></div></section>
+  <section class="p w" style="margin-top:14px"><h2>Compras parceladas rolando</h2>${parc.length?parc.map(x=>`<div class="row" style="margin:8px 0"><span>${esc(x.l.desc)} <span class="tag ${CK(x.l.forma)==="itau"?"it":"nu"}">${esc(x.l.forma.replace("Cartão ",""))}</span><div class="note">até ${nomeM(x.fim)}</div></span><span class="num">${R(x.l.valor)}/mês</span></div>`).join(""):'<p class="note">Nenhuma compra parcelada no cartão.</p>'}</section>`;
+};
+
+V.plano=()=>{
+  const pl=plano(mes),t=pl.t,c=cfg();
+  const linhas=[["Entra no mês (salário líquido + vales + extras)",t.ent,0],["Faturas de cartão",-t.cartoes,0],["Fixos",-t.fixos,0],["Gasolina (abastecido + previsto)",-(t.gasPix+t.gasRes),0],["Ajuda em casa",-t.casa,0],["Sobra depois das contas e da casa",pl.base,1],[`Guardar (${c.pctG}% do que entra, no máx. ${c.pctMax}% da sobra)`,-pl.guardar,0],["   → dívidas atrasadas",pl.div,2],["   → reserva / investir",pl.inv,2],["Livre para gastar no mês",pl.livreTot,1],["Já gastou no Pix / débito",-t.varPix,0],["Ainda livre",pl.disp,1]];
+  return`<div class="grid"><section class="p"><h2>Plano de ${nomeM(mes)}</h2>${linhas.map(([n,v,b])=>`<div class="row" style="margin:7px 0;${b===1?"font-weight:600;border-top:1px solid var(--line);padding-top:6px":""}${b===2?"font-size:14px;color:var(--mut)":""}"><span>${n}</span><span class="num ${v<0&&b===1?"neg":""}">${b===2?R(v):(v<0?"− ":"")+R(Math.abs(v))}</span></div>`).join("")}
+   ${pl.dias?`<div class="alert ${pl.disp<0?"r":"g"}"><b>Pode gastar ${R(pl.porDia)} por dia</b>${R(Math.max(0,pl.disp))} ainda livres ÷ ${pl.dias} dias.</div>`:""}
+   ${t.novasCartao?`<p class="note">Compras no cartão feitas neste mês depois do fechamento (${R(t.novasCartao)}) vão para a fatura de ${nomeM(addM(mes,1))}, então já pesam no próximo mês.</p>`:""}
+   <p class="note">Mude as porcentagens em Ajustes.</p></section>
+   <section class="p w"><h2>Limites por categoria</h2><p class="note">Sozinhos: o valor fixo da categoria ou a média dos 3 meses anteriores −10%. Para fixar um limite, edite em Ajustes.</p>
+   ${CATS.map(k=>catBar(k,t.porCat[k]||0,pl.lim[k].v)).join("")}
+   <div class="row" style="margin-top:12px;font-weight:600"><span>Essenciais / livres</span><span class="num">${R(CATS.filter(ess).reduce((s,k)=>s+(t.porCat[k]||0),0))} / ${R(CATS.filter(k=>!ess(k)).reduce((s,k)=>s+(t.porCat[k]||0),0))}</span></div></section></div>`;
+};
+
+V.dividas=()=>{
+  const all=Object.values(S.d).filter(Boolean).sort((a,b)=>(!!a.pago-!!b.pago)||(a.ordem||99)-(b.ordem||99));const cr=cronograma(),fimMap={};for(const x of cr.ds)fimMap[x.d.id]=x.fim;const P=pagDivMes();
+  return`<div class="grid"><section class="p"><h2>Dívidas atrasadas</h2>
+   <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><div class="lbl">Em aberto</div><div class="num ${totDiv()?"neg":"pos"}">${R(totDiv())}</div></div><div class="kpi"><div class="lbl">Livre das dívidas em</div><div class="num">${cr.ds.length?(cr.fim?curtoM(cr.fim):"—"):"já está ✔"}</div></div></div>
+   <p style="font-size:15px">${+cfg().pagDiv>0?`Pagando ${R(P)} por mês`:"Pagando o que o plano separa em cada mês (este mês "+R(P)+"; aumenta quando as faturas diminuem)"}, na ordem da lista. Para fixar um valor, use Ajustes.</p>
+   ${all.length?`<table class="stack"><thead><tr><th>Ordem</th><th>Credor</th><th class="r">Valor</th><th>Quita em</th><th></th></tr></thead><tbody>${all.map(d=>`<tr style="${d.pago?"opacity:.55":""}"><td>${d.pago?'<span class="tag pg">pago</span>':esc((divAbertas().indexOf(d)+1)+"ª")}</td><td>${esc(d.banco)}<div class="note">${esc(d.tipo||"")}${d.obs?" · "+esc(d.obs):""}</div></td><td class="r">${R(d.saldo)}</td><td>${d.pago?"—":fimMap[d.id]?curtoM(fimMap[d.id]):"—"}</td><td>${d.pago?`<button class="lk" data-act="despag" data-id="${esc(d.id)}">Desfazer</button>`:`<button class="lk" data-act="pagD" data-id="${esc(d.id)}">Paguei</button><button class="lk" data-act="sobe" data-id="${esc(d.id)}" aria-label="Subir na fila">↑</button>`}<button class="lk" data-act="delD" data-id="${esc(d.id)}">Remover</button></td></tr>`).join("")}</tbody></table>`:'<p class="note">Nenhuma dívida cadastrada.</p>'}
+   <div id="pagBox"></div>
+   <p class="note">Antes de pagar, compare o valor no app do banco e no Serasa Limpa Nome: um costuma dar mais desconto. Pague só por canais oficiais e guarde o comprovante.</p></section>
+   <section class="p w"><h2>Cronograma</h2>${cr.meses.length?`<table class="stack"><thead><tr><th>Mês</th><th>Pagar</th><th class="r">Total</th></tr></thead><tbody>${cr.meses.filter(m=>m.pg.some(v=>v>0)).map(m=>`<tr><td>${curtoM(m.ym)}</td><td>${m.pg.map((v,i)=>v>0?`<div>${esc(cr.ds[i].d.banco)} <span class="note">${R(v)}${cr.ds[i].fim===m.ym?" · quita ✔":""}</span></div>`:"").join("")}</td><td class="r"><b>${R(m.pg.reduce((a,b)=>a+b,0))}</b></td></tr>`).join("")}</tbody></table>`:'<p class="note">Sem cronograma: nenhuma dívida em aberto.</p>'}
+   <h3>Cadastrar dívida</h3><form id="fD"><div class="f2"><div><label for="db">Credor</label><input id="db" required placeholder="Ex.: Banco Pan"></div><div><label for="ds">Valor para quitar (R$)</label><input id="ds" inputmode="decimal" required></div>
+   <div><label for="dt">Tipo</label><input id="dt" placeholder="Cartão, empréstimo…"></div><div><label for="dj">Juros ao mês (%)</label><input id="dj" inputmode="decimal" placeholder="opcional"></div></div><div class="btns"><button class="btn">Adicionar</button></div></form></section></div>`;
+};
+
+V.investir=()=>{
+  const f=fase(),cart=carteira(),alvo=custoVida()*6,c=cfg(),pl=plano(ymOf(hoje())),cs=conselho();
+  const aporte=pl.guardar,meta=(+c.rendaDesejada||0)/((+c.retirada||0.4)/100);
+  const r=(+c.taxaReal||0.5)/100;let pat=cart.total,m=0;while(pat<meta&&m<720&&aporte>0){pat=pat*(1+r)+aporte;m++}
+  const fx=fluxo();
+  return`<div class="hero"><section class="p"><div class="lbl">Hoje, ${dBR(hoje())}</div><div class="do ${cs[0]==="r"?"neg":cs[0]==="g"?"pos":cs[0]==="a"?"warn":""}" style="font-size:24px">${esc(cs[1])}</div><p style="font-size:15px;margin-top:0">${cs[2]}</p>
+   ${c.saldoContaEm?`<h3>Próximos 35 dias na conta</h3>${fx.ev.slice(0,8).map(e=>`<div class="row" style="font-size:14px;margin:5px 0"><span>${dBR(e.d)} · ${esc(e.t)}</span><span class="num ${e.v<0?"neg":"pos"}">${e.v>0?"+":""}${R(e.v)}</span></div>`).join("")||'<p class="note">Nada previsto.</p>'}<div class="row" style="margin-top:8px;font-weight:600"><span>Menor saldo previsto</span><span class="num ${fx.min<0?"neg":""}">${R(fx.min)}</span></div>`:""}
+   <p class="note">Referência: Selic ${br(MKT.selic)}% ao ano desde ${dBR(MKT.desde)}, CDI ≈ ${br(MKT.cdi)}% ao ano ≈ ${br(cdiM().toFixed(2))}% ao mês. Próximo Copom: ${dBR(MKT.proxCopom)}. Fonte: ${esc(MKT.fonte)}.</p></section>
+   <section class="p w"><div class="lbl">Seu momento</div><h2 style="margin-top:4px">${esc(f.tit)}</h2><p style="font-size:15px">${f.txt}</p>
+   <h3>Quanto e onde, este mês</h3>${f.acao.filter(a=>a[0]>0).map(([v,o,x])=>`<div class="row" style="margin:8px 0"><span>${esc(o)}<div class="note">${esc(x)}</div></span><span class="num">${R(v)}</span></div>`).join("")||'<p class="note">Este mês não sobra para guardar.</p>'}
+   <p class="note">Ordem: 1) dívidas atrasadas, 2) reserva de 6 meses, 3) longo prazo. É uma regra geral para orientar, não recomendação de consultor.</p></section></div>
+  <div class="grid">
+   <section class="p w"><h2>Sua carteira</h2><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><div class="lbl">Reserva</div><div class="num">${R(cart.res)}</div><div class="note">alvo ${R(alvo)}</div></div><div class="kpi"><div class="lbl">Longo prazo</div><div class="num">${R(cart.lon)}</div></div></div>
+   <div class="bar" style="margin-top:12px"><i style="width:${alvo?Math.min(100,cart.res/alvo*100):0}%;background:var(--grn)"></i></div><div class="note">Reserva: ${alvo?Math.round(cart.res/alvo*100):0}% do alvo (6 × custo de vida de ${R(custoVida())})</div>
+   ${cart.inv.length?`<table class="stack" style="margin-top:12px"><thead><tr><th>Onde</th><th>Tipo</th><th class="r">Valor</th><th></th></tr></thead><tbody>${cart.inv.map(x=>`<tr><td>${esc(x.nome)}<div class="note">${esc(x.app)}${x.pct?" · "+esc(x.pct)+"% do CDI":""}${x.tipo==="reserva"&&x.pct>0&&x.pct<100?' · <span class="warn">rende menos que 100% do CDI: mude</span>':""}</div></td><td>${x.tipo==="reserva"?"Reserva":"Longo prazo"}</td><td class="r">${R(x.valor)}</td><td><button class="lk" data-act="apo" data-id="${esc(x.id)}">Aportar/resgatar</button><button class="lk" data-act="delI" data-id="${esc(x.id)}">Remover</button></td></tr>`).join("")}</tbody></table>`:'<p class="note">Nenhum investimento ainda. Quando abrir a Caixinha, cadastre aqui.</p>'}
+   <div id="apoBox"></div>
+   <h3>Cadastrar investimento</h3><form id="fI"><div class="f2"><div><label for="in">Nome</label><input id="in" required placeholder="Ex.: Caixinha Turbo"></div><div><label for="ia">App / banco</label><input id="ia" placeholder="Nubank"></div>
+   <div><label for="it">Tipo</label><select id="it"><option value="reserva">Reserva de emergência</option><option value="longo">Longo prazo</option></select></div><div><label for="iv">Valor hoje (R$)</label><input id="iv" inputmode="decimal" required></div>
+   <div><label for="ip">Rende % do CDI</label><input id="ip" inputmode="decimal" placeholder="100"></div></div><div class="btns"><button class="btn">Adicionar</button></div></form></section>
+   <section class="p w"><h2>Até viver de renda</h2><p style="font-size:15px">Para tirar ${R(c.rendaDesejada)}/mês sem acabar com o dinheiro, você precisa de cerca de <b>${R(meta)}</b> investidos.</p>
+   <div class="big" style="font-size:40px">${aporte>0&&m<720?(m>=12?Math.floor(m/12)+" anos"+(m%12?" e "+m%12+" m":""):m+" meses"):"—"}</div><div class="note">guardando ${R(aporte)}/mês, rendendo ${br(c.taxaReal)}% ao mês acima da inflação (suposição; mude em Ajustes). Guardar mais encurta muito esse prazo.</div>
+   <div class="fig" style="margin-top:12px"><svg id="gInv" role="img" aria-label="Projeção do patrimônio"></svg></div></section>
+  </div>`;
+};
+function desenharInv(){
+  const s=$("#gInv");if(!s)return;const c=cfg(),aporte=plano(ymOf(hoje())).guardar,r=(+c.taxaReal||0.5)/100,meta=(+c.rendaDesejada||0)/((+c.retirada||0.4)/100);
+  const draw=()=>{const g=$("#gInv");if(!g)return;const W=g.clientWidth,H=g.clientHeight;if(!W)return;const anos=30;const pts=[];let p=carteira().total;for(let a=0;a<=anos;a++){pts.push(p);for(let k=0;k<12;k++)p=p*(1+r)+aporte}
+    const mx=Math.max(meta,pts[anos])*1.05||1;const L=W<520?8:58,B=24,T=8;const x=a=>L+(W-L-8)*a/anos,y=v=>T+(H-T-B)*(1-v/mx);
+    const ticks=W<520?"":[0,.5,1].map(f=>`<text x="${L-6}" y="${y(mx*f)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${(mx*f/1000).toFixed(0)} mil</text>`).join("");
+    g.innerHTML=`<g style="color:var(--mut)">${ticks}${[0,10,20,30].map(a=>`<text x="${x(a)}" y="${H-6}" text-anchor="${a?a===30?"end":"middle":"start"}" font-size="11" fill="currentColor">${a?a+" anos":"hoje"}</text>`).join("")}</g>
+    <line x1="${L}" x2="${W-8}" y1="${y(meta)}" y2="${y(meta)}" stroke="var(--grn)" stroke-dasharray="5 4"/><text x="${W-10}" y="${y(meta)-6}" text-anchor="end" font-size="12" fill="var(--grn)">meta</text>
+    <path d="M${pts.map((v,a)=>x(a)+","+y(v)).join("L")}" fill="none" stroke="var(--co2)" stroke-width="3"/>`};
+  desenharInv.draw=draw;draw();if(!desenharInv.ro)desenharInv.ro=new ResizeObserver(()=>desenharInv.draw&&desenharInv.draw());desenharInv.ro.disconnect();desenharInv.ro.observe(s);
+}
+
+V.salario=()=>{
+  const h=holerite(mes),aj=(cfg().mesAj||{})[mes]||{};const L=(n,v,b,neg)=>`<div class="row" style="margin:7px 0;${b?"font-weight:600;border-top:1px solid var(--line);padding-top:6px":""}"><span>${n}</span><span class="num ${neg&&v>0?"neg":""}">${neg&&v>0?"− ":""}${R(v)}</span></div>`;
+  return`<div class="grid"><section class="p"><h2>Holerite de ${nomeM(mes)}</h2><p class="note">Calculado sozinho com as tabelas de 2026 (INSS e IR com isenção até R$ 5 mil).</p>
+   ${L("Salário bruto",h.B)}${h.he?L("Horas extras",h.he):""}${h.dsr?L("DSR sobre as horas extras",h.dsr):""}${L("INSS",h.ins,0,1)}${L("Imposto de Renda",h.ir,0,1)}${L("Salário líquido",h.liq,1)}
+   ${L(`Auxílio transporte (${h.dias} dias)`,h.vt)}${L(`Auxílio alimentação (${h.dias} dias)`,h.va)}${h.dvt?L("Desconto do VT (6%)",h.dvt,0,1):""}${h.t13?L(+mes.slice(5)===11?"13º — 1ª parcela":"13º — 2ª parcela (já sem INSS/IR)",h.t13):""}
+   ${L("Recebo no mês",h.recebo,1)}${h.heIns>0?`<p class="note">INSS a mais por causa das horas extras: ${R(h.heIns)}.</p>`:""}</section>
+   <section class="p w"><h2>Ajustes deste mês</h2><p class="note">Só preencha se tiver: horas extras, faltas ou um salário diferente neste mês. Dinheiro extra (freela, venda) você lança em "+ Lançar" como entrada.</p>
+   <form id="fS"><div class="f2"><div><label for="s1">Horas extras 50% (horas)</label><input id="s1" inputmode="decimal" value="${esc(aj.he50||"")}"></div><div><label for="s2">Horas extras 100% (domingo/feriado)</label><input id="s2" inputmode="decimal" value="${esc(aj.he100||"")}"></div>
+   <div><label for="s3">Faltas (dias)</label><input id="s3" inputmode="decimal" value="${esc(aj.faltas||"")}"></div><div><label for="s4">Salário bruto diferente neste mês (R$)</label><input id="s4" inputmode="decimal" value="${aj.sal?br(aj.sal):""}"></div></div>
+   <div class="btns"><button class="btn">Salvar mês</button></div></form>
+   <h3>Próximos meses</h3>${[0,1,2,3,4,5].map(k=>addM(mes,k)).map(ym=>`<div class="row" style="margin:6px 0"><span>${nomeM(ym)}</span><span class="num">${R(holerite(ym).recebo)}</span></div>`).join("")}
+   <p class="note">Muda de um mês para outro por causa dos dias úteis (vales) e do 13º em novembro e dezembro.</p></section></div>`;
+};
+
+V.futuro=()=>{
+  const ms=[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>addM(mes,k)).map(ym=>({ym,t:tot(ym)}));const mx=Math.max(1,...ms.map(x=>Math.max(x.t.ent,x.t.gasto+x.t.inv)));let ac=0;
+  const fixos=Object.values(S.l).filter(l=>l&&l.fixo&&l.tipo!=="entrada"&&(!l.ate||l.ate>=mes));
+  return`<div class="grid"><section class="p"><h2>Próximos 12 meses</h2><p class="note">O que entra contra o que já está comprometido (faturas, parcelas, fixos e agendados).</p>
+   ${ms.map(({ym,t})=>`<div class="mrow"><span class="num">${curtoM(ym)}</span><div><div class="bar" style="height:9px;background:transparent"><i style="width:${t.ent/mx*100}%;background:var(--grn);opacity:.4"></i></div><div class="bar" style="height:9px;margin-top:3px;background:transparent"><i style="width:${(t.gasto+t.inv)/mx*100}%;background:${t.gasto+t.inv>t.ent?"var(--red)":"var(--co2)"}"></i></div></div><span class="r num ${t.saldo<0?"neg":""}">${R(t.saldo)}</span></div>`).join("")}
+   <p class="note"><span style="color:var(--grn)">■</span> entra &nbsp; <span style="color:var(--co2)">■</span> comprometido (inclui a ajuda em casa) &nbsp;· à direita: sobra prevista</p>
+   <div class="row" style="margin-top:8px;font-weight:600"><span>Sobra somada nesses 12 meses</span><span class="num">${R(ms.reduce((s,x)=>s+x.t.saldo,0))}</span></div></section>
+   <section class="p w"><h2>Fixos todo mês</h2>${fixos.length?fixos.map(l=>`<div class="row" style="margin:8px 0"><span>${esc(l.desc)} <span class="note">${esc(l.cat)}</span></span><span class="num">${R(l.valor)}</span><button class="lk" data-act="ed" data-id="${esc(l.id)}">Editar</button></div>`).join(""):'<p class="note">Nenhum fixo.</p>'}
+   <div class="row" style="margin-top:8px;font-weight:600"><span>Total</span><span class="num">${R(fixos.reduce((s,l)=>s+(+l.valor||0),0))}</span></div>
+   <p class="note">Para um novo fixo, lance o gasto e marque "Repete todo mês".</p></section></div>`;
+};
+
+V.ajustes=()=>{
+  const c=cfg();const f=(id,l,v,ex="")=>`<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" value="${esc(br(v??""))}" ${ex}></div>`;
+  const sel=(id,l,v)=>`<div><label for="${id}">${l}</label><select id="${id}"><option ${v?"selected":""}>Sim</option><option ${!v?"selected":""}>Não</option></select></div>`;
+  return`<div class="grid"><section class="p"><h2>Salário</h2><form id="fA"><div class="f2">${f("a1","Salário bruto (R$)",c.sal)}${f("a3","Dia que o salário cai",c.diaSal)}${f("a2","Auxílio transporte por dia (R$)",c.vt)}${f("a2b","Auxílio alimentação por dia (R$)",c.va)}${f("a2c","Dependentes no IR",c.dep)}${sel("a2d","Recebe 13º?",c.treze)}${sel("a2e","Empresa desconta 6% do VT?",c.descVT)}</div>
+   <h3>Gasolina</h3><div class="f3">${f("g1","Abastecimento por quinzena (R$)",GAS().valor||"")}<div><label for="g2">Costuma pagar com</label><select id="g2">${FORMAS.map(x=>`<option ${GAS().forma===x?"selected":""}>${x}</option>`).join("")}</select></div></div><p class="note">Vazio ou zero = desliga. Com valor, o plano reserva esse valor em cada quinzena até você lançar o abastecimento, e o fixo de gasolina deixa de contar.</p>
+   <h3>Ajuda em casa</h3><div class="f3">${f("h1","Valor",c.casaV||"")}<div><label for="h2">Como</label><select id="h2"><option value="R$" ${c.casaTipo!=="%"?"selected":""}>R$ fixo por mês</option><option value="%" ${c.casaTipo==="%"?"selected":""}>% do que recebo</option></select></div>${f("h3","Dia que entrega",c.casaDia)}</div><p class="note">Vazio ou zero = não separa. Não precisa lançar esse valor no extrato: ele já sai sozinho todo mês.</p>
+   <h3>Cartões</h3><div class="f2">${f("c1","Itaú fecha no dia",c.fech.itau)}${f("c2","Itaú vence no dia",c.venc.itau)}${f("c3","Nubank fecha no dia",c.fech.nubank)}${f("c4","Nubank vence no dia",c.venc.nubank)}${f("c5","Outro cartão fecha no dia",c.fech.outro)}${f("c6","Outro cartão vence no dia",c.venc.outro)}</div><p class="note">O vencimento serve para avisar a data da fatura. Confira no app do banco.</p>
+   <h3>Conta</h3><div class="f2">${f("a5","Saldo em conta hoje (R$)",c.saldoConta)}<div><label>Informado em</label><input value="${dBR(c.saldoContaEm)||"—"}" disabled></div>${f("a4","Colchão mínimo na conta (R$)",c.colchao)}</div>
+   <h3>Plano</h3><div class="f3">${f("p1","Guardar (% do que entra)",c.pctG)}${f("p2","No máximo (% da sobra)",c.pctMax)}${f("p3","Do guardado, % p/ dívidas",c.pctDiv)}</div>${f("p4","Pagar por mês nas dívidas (R$, vazio = automático)",c.pagDiv||"")}
+   <h3>Investimentos</h3><div class="f2">${f("a6","Renda passiva desejada (R$/mês)",c.rendaDesejada)}${f("a7","Rendimento acima da inflação (% a.m.)",c.taxaReal)}${f("a8","Retirada segura (% a.m.)",c.retirada)}${f("a9","Custo de vida/mês (vazio = automático)",c.custoVida||"")}</div>
+   <h3>Categorias: limite e tipo</h3><div class="scroll"><table><thead><tr><th>Categoria</th><th>Tipo</th><th class="r">Limite (vazio = auto)</th></tr></thead><tbody>${CATS.map((k,i)=>`<tr><td>${esc(k)}</td><td><select id="tc${i}" style="min-height:36px;padding:4px 6px"><option ${ess(k)?"selected":""}>Essencial</option><option ${!ess(k)?"selected":""}>Livre</option></select></td><td class="r"><input id="lm${i}" inputmode="decimal" value="${c.lim[k]?br(c.lim[k]):""}" placeholder="auto"></td></tr>`).join("")}</tbody></table></div>
+   <div class="btns"><button class="btn">Salvar ajustes</button></div><p id="aMsg" class="note"></p></form></section>
+   <section class="p w"><h2>Exportar e backup</h2><p class="note">Baixe tudo em planilha (abre no Excel) ou copie o backup para guardar.</p><div class="btns"><button class="btn s" data-act="csv">Baixar planilha (.csv)</button><button class="btn s" data-act="bk">Copiar backup</button></div>
+   <label for="bkIn">Restaurar backup (cole aqui)</label><textarea id="bkIn" rows="3"></textarea><div class="btns"><button class="btn s" data-act="rest">Restaurar</button></div><p id="bkMsg" class="note"></p>
+   <h3>Onde seus dados ficam</h3><p class="note" id="ondeDados"></p></section></div>`;
+};
+

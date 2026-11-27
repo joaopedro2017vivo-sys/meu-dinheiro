@@ -1,0 +1,99 @@
+// Testes das contas do app (holerite, faturas, plano, gasolina, dívidas).
+// Roda com: node --test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import vm from "node:vm";
+
+const NUCLEO = ["01", "02", "03", "04", "05", "055", "06", "07", "08"];
+const arquivos = readdirSync(new URL("../src/js/", import.meta.url)).filter((f) => NUCLEO.includes(f.split("-")[0])).sort();
+const codigo = arquivos.map((f) => readFileSync(new URL("../src/js/" + f, import.meta.url), "utf8")).join("\n");
+
+function app(agora = "2026-11-27T12:00:00") {
+  const RealDate = Date;
+  class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
+  const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
+  const T = ctx.T;
+  T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
+  return T;
+}
+const perto = (a, b) => assert.ok(Math.abs(a - b) < 0.006, `${a} ≠ ${b}`);
+const L = (id, o) => ({ id, tipo: "gasto", parc: 1, fixo: false, ...o });
+
+test("INSS 2026 é progressivo", () => {
+  const T = app();
+  perto(T.inss(3000), 248.6);
+  perto(T.inss(1621), 121.58);
+});
+
+test("IR fica zerado até R$ 5 mil de bruto (redutor de 2026)", () => {
+  const T = app();
+  for (const b of [3000, 4000, 5000]) assert.equal(T.irrf(b, T.inss(b), 0), 0);
+  assert.ok(T.irrf(8000, T.inss(8000), 0) > 0);
+});
+
+test("holerite: vales pelos dias úteis e 13º em novembro e dezembro", () => {
+  const T = app();
+  T.config({ sal: 3000, vt: 12, va: 30, gas: { valor: 0 } });
+  const nov = T.holerite("2026-11"), dez = T.holerite("2026-12");
+  assert.equal(nov.dias, 19);           // 21 dias úteis − Finados (seg) − Consciência Negra (sex)
+  perto(nov.t13, 1500);                // 1ª parcela: metade do salário
+  perto(nov.recebo, 3000 - 248.6 + 19 * 12 + 19 * 30 + 1500);
+  perto(dez.t13, 1500 - 248.6);        // 2ª parcela: metade − INSS do 13º
+  perto(dez.recebo, 3000 - 248.6 + 22 * 12 + 22 * 30 + 1251.4);
+  assert.equal(T.holerite("2027-01").t13, 0);
+});
+
+test("compra no cartão cai na fatura certa pelo dia de fechamento", () => {
+  const T = app();
+  T.config({ fech: { itau: 5, nubank: 8, outro: 5 } });
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Cartão Itaú", data: "2026-11-20" }), "2026-12");
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Cartão Itaú", data: "2026-11-03" }), "2026-11");
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Cartão Nubank", data: "2026-11-08" }), "2026-12");
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-11-20" }), "2026-11");
+});
+
+test("parcelas aparecem nos meses seguintes e terminam", () => {
+  const T = app();
+  T.config({ gas: { valor: 0 } });
+  T.S.l = { a: L("a", { desc: "Tênis", valor: 100, parc: 3, data: "2026-11-20", forma: "Cartão Itaú", cat: "Tênis / Calçado" }) };
+  assert.equal(T.tot("2026-11").card.itau.nov, 0);
+  for (const ym of ["2026-12", "2027-01", "2027-02"]) assert.equal(T.tot(ym).card.itau.nov, 100);
+  assert.equal(T.tot("2027-03").card.itau.nov, 0);
+});
+
+test("plano: ajuda em casa sai antes da sobra", () => {
+  const T = app();
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaV: 500, gas: { valor: 0 } });
+  const p = T.plano("2027-01");
+  perto(p.t.ent, 3000 - T.inss(3000));
+  perto(p.base, p.t.ent - 500);
+  perto(p.guardar, Math.min(p.t.ent * 0.2, p.base * 0.5));
+});
+
+test("gasolina: reserva o previsto até lançar e avisa quando passa", () => {
+  const T = app("2026-12-20T12:00:00");
+  T.config({ gas: { valor: 200, forma: "Pix", desde: "2026-12-01", skip: {} } });
+  T.S.l = {};
+  let g = T.gasMes("2026-12");
+  assert.equal(g.reserva, 400);
+  assert.deepEqual([...T.gasPerguntas().map((p) => p.q)], [1]);   // 1ª quinzena acabou sem lançamento
+  T.S.l = { a: L("a", { desc: "Posto", valor: 320, data: "2026-12-10", forma: "Pix", cat: "Gasolina" }) };
+  g = T.gasMes("2026-12");
+  assert.equal(g.reserva, 200);
+  assert.equal(g.lancado, 320);
+  assert.equal(g.q[0].extra, 120);
+  assert.equal(T.gasPerguntas().length, 0);
+});
+
+test("dívidas são pagas na ordem da fila", () => {
+  const T = app();
+  T.config({ pagDiv: 500, gas: { valor: 0 } });
+  T.S.d = { a: { id: "a", banco: "A", saldo: 300, ordem: 1 }, b: { id: "b", banco: "B", saldo: 900, ordem: 2 } };
+  const cr = T.cronograma();
+  assert.deepEqual([...cr.ds.map((x) => x.d.banco)], ["A", "B"]);
+  assert.equal(cr.ds[0].fim, "2026-11");
+  assert.equal(cr.ds[1].fim, "2027-01");   // 200 + 500 + 200
+  assert.equal(cr.fim, "2027-01");
+});
