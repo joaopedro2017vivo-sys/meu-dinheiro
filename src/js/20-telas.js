@@ -42,6 +42,15 @@ function ondeEstou(){
 /* sugestão do app: o que fazer com o dinheiro do mês, passo a passo */
 /* linha do tempo do mês: o salário que cai no dia do pagamento paga as faturas do que você gastou no mês anterior */
 function janelaFatura(ym,k){const f=+cfg().fech[k]||1,ant=addM(ym,-1);const ini=ant+"-"+pad(Math.min(f,dim(ant)));const fd=new Date(ym+"-"+pad(Math.min(f,dim(ym)))+"T12:00");fd.setDate(fd.getDate()-1);return[ini,fd.getFullYear()+"-"+pad(fd.getMonth()+1)+"-"+pad(fd.getDate())]}
+const fechaEm=(ym,k)=>ym+"-"+pad(Math.min(+cfg().fech[k]||1,dim(ym)));
+const venceEm=(ym,k)=>ym+"-"+pad(Math.min(+cfg().venc[k]||10,dim(ym)));
+/* para cada cartão: a fatura em que caem as compras de hoje e a seguinte, com período, fechamento e pagamento */
+function periodosCartao(){
+  const hj=hoje(),out=[];
+  for(const k of["itau","nubank"]){const m=mesConta({tipo:"gasto",forma:CNOME[k],data:hj});
+    out.push({k,fats:[m,addM(m,1)].map(ym=>{const[a,b]=janelaFatura(ym,k),t=tot(ym);return{ym,a,b,fecha:fechaEm(ym,k),vence:venceEm(ym,k),total:t.card[k].ant+t.card[k].nov,aberta:hj>=a&&hj<=b}})})}
+  return out;
+}
 function linhaDoTempo(ym){
   const pl=plano(ym),t=pl.t,c=cfg(),G=GAS(),ev=[];const ini=diaSalDe(ym),fimD=new Date(diaSalDe(addM(ym,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());const noCiclo=d=>d<ini?ini:d>fim?fim:d;
@@ -52,7 +61,7 @@ function linhaDoTempo(ym){
   for(const o of t.oc)if(o.l.tipo==="entrada")ev.push({d:noCiclo(o.data),v:o.valor,t:o.l.desc,x:"entrada extra"});
   if(t.casa)ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))),v:-t.casa,t:"Ajuda em casa",x:casaEhSug()?"sugestão do app":""});
   for(const k of["itau","nubank","outro"]){const ct=t.card[k],v=ct.ant+ct.nov;if(v<=0)continue;const[a,b]=janelaFatura(ym,k);
-    ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)))),v:-v,t:"Fatura "+CNOME[k].replace("Cartão ",""),x:`compras de ${dBR(a).slice(0,5)} a ${dBR(b).slice(0,5)}: ${R(ct.nov)}${ct.ant?` + ${R(ct.ant)} que já devia`:""}`})}
+    ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)))),v:-v,t:"Pagar fatura "+CNOME[k].replace("Cartão ",""),x:`fecha ${dBR(fechaEm(ym,k)).slice(0,5)} · compras de ${dBR(a).slice(0,5)} a ${dBR(b).slice(0,5)}: ${R(ct.nov)}${ct.ant?` + ${R(ct.ant)} que já devia`:""}`})}
   for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat!=="Gasolina"&&(o.l.fixo||AGEND(o.l.forma)))ev.push({d:noCiclo(o.data),v:-o.valor,t:o.l.desc,x:o.l.fixo?"fixo":"Pix agendado"});
   for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat==="Gasolina"&&!o.l.fixo)ev.push({d:noCiclo(o.l.data),v:-o.valor,t:"Gasolina",x:`abasteceu em ${dBR(o.l.data).slice(0,5)}`});
   if(G.valor)for(const q of t.gas.q){if(q.ls.length||q.pulou)continue;ev.push({d:noCiclo(q.fim),v:-G.valor,t:`Gasolina ${q.q}ª quinzena`,x:"previsto"})}
@@ -89,6 +98,7 @@ function cartaoBox(){
     <div class="row" style="margin:8px 0"><span>Livre de ${curtoM(nx)}</span><span class="num">${R(pn.livreTot)}</span></div>
     <div class="bar"><i style="width:${pn.livreTot?Math.min(100,t.cardLivre/pn.livreTot*100):0}%;background:${pn.disp<0?"var(--red)":"var(--nu)"}"></i></div>
     <div class="row" style="margin-top:10px"><span><b>Ainda pode passar no cartão</b></span><span class="num ${pn.disp<0?"neg":"pos"}" style="font-size:20px">${R(Math.max(0,pn.disp))}</span></div>
+    <h3>Quando fecha e quando paga</h3>${periodosCartao().map(({k,fats})=>`<div style="margin:8px 0"><b style="color:var(--${k==="itau"?"itau":"nu"})">${CNOME[k].replace("Cartão ","")}</b>${fats.map(f=>`<div class="row" style="font-size:14px;margin:4px 0"><span>${f.aberta?"<b>Aberta agora</b>: ":""}compras de ${dBR(f.a).slice(0,5)} a ${dBR(f.b).slice(0,5)}<div class="note">fecha ${dBR(f.fecha).slice(0,5)} · paga ${dBR(f.vence).slice(0,5)}</div></span><span class="num">${R(f.total)}</span></div>`).join("")}</div>`).join("")}
     ${pn.disp<0?`<div class="alert r"><b>Passou ${R(-pn.disp)}</b>As compras no cartão já passaram do livre de ${nomeM(nx)}.</div>`:'<p class="note">Tudo que você gastar no cartão agora diminui o livre de '+nomeM(nx)+'.</p>'}</section>`;
 }
 /* o mapa do mês: uma régua com tudo que sai do que entrou */
@@ -178,7 +188,7 @@ V.extrato=()=>{
 
 V.cartoes=()=>{
   const c=cfg(),ms=[-1,0,1,2,3,4,5,6,7,8,9,10].map(k=>addM(ymOf(hoje()),k));
-  const linha=ym=>{const t=tot(ym);return`<tr class="${ym===mes?"cur":""}"><td>${curtoM(ym)}</td>${["itau","nubank"].map(k=>`<td class="r"><input aria-label="${CNOME[k]} já devia ${curtoM(ym)}" inputmode="decimal" data-fat="${ym}" data-k="${k}" value="${t.card[k].ant?br(r2(t.card[k].ant)):""}" placeholder="0"></td><td class="r">${R(t.card[k].nov)}</td><td class="r"><b>${R(t.card[k].ant+t.card[k].nov)}</b></td>`).join("")}<td class="r"><b>${R(t.cartoes)}</b></td></tr>`};
+  const linha=ym=>{const t=tot(ym);return`<tr class="${ym===mes?"cur":""}"><td>${curtoM(ym)}<div class="note">Itaú fecha ${dBR(fechaEm(ym,"itau")).slice(0,5)}, paga ${dBR(venceEm(ym,"itau")).slice(0,5)}<br>Nubank fecha ${dBR(fechaEm(ym,"nubank")).slice(0,5)}, paga ${dBR(venceEm(ym,"nubank")).slice(0,5)}</div></td>${["itau","nubank"].map(k=>`<td class="r"><input aria-label="${CNOME[k]} já devia ${curtoM(ym)}" inputmode="decimal" data-fat="${ym}" data-k="${k}" value="${t.card[k].ant?br(r2(t.card[k].ant)):""}" placeholder="0"></td><td class="r">${R(t.card[k].nov)}</td><td class="r"><b>${R(t.card[k].ant+t.card[k].nov)}</b></td>`).join("")}<td class="r"><b>${R(t.cartoes)}</b></td></tr>`};
   const resto=ms.filter(ym=>ym>=ymOf(hoje())).reduce((s,ym)=>s+tot(ym).cartoes,0);
   const parc=Object.values(S.l).filter(l=>l&&!l.fixo&&(+l.parc||1)>1&&CARD(l.forma)).map(l=>({l,fim:addM(mesConta(l),(+l.parc)-1)})).filter(x=>x.fim>=ymOf(hoje())).sort((a,b)=>a.fim<b.fim?-1:1);
   return`<section class="p w"><h2>Faturas dos cartões</h2><p class="note">"Já devia" é o que estava na fatura antes de você começar a lançar (amarelo na planilha): quando a fatura chegar diferente, digite o valor certo. "Compras novas" vem sozinho dos seus lançamentos. Fechamento: Itaú dia ${c.fech.itau}, Nubank dia ${c.fech.nubank}.</p>
