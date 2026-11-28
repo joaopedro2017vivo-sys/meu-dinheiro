@@ -2,17 +2,18 @@
 const V={};
 V.inicio=()=>{
   if(!S.cfg)return modo==="carregando"?'<p class="note">Carregando seus dados…</p>':boasVindas();
-  const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=ymOf(hoje());const cs=conselho();
+  const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=mesAtual();const cs=conselho();
   const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
     <div class="note">${pl.dias?`<b style="color:#fff">${R(pl.porDia)} por dia</b> · `:""}de ${R(pl.livreTot)} livres; já usou ${R(pl.usado)}${pl.disp<0?` · <b style="color:#ffd0d0">passou ${R(-pl.disp)}</b>`:""}</div>
     <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>`;
   const top=Object.entries(t.porCat).sort((a,b)=>b[1]-a[1]).slice(0,7);const perg=gasPerguntas();
-  return`${perg.length?gasPergunta(perg[0],perg.length):""}
+  return`${ondeEstou()}${perg.length?gasPergunta(perg[0],perg.length):""}
   <div class="hero"><section class="p blue">${topo}
     <div class="chips"><div class="chip"><div class="lbl">Pix / débito</div><div class="num">${R(t.varPix)}</div></div><div class="chip"><div class="lbl">Cartão (fatura ${curtoM(mes)})</div><div class="num">${R(t.cardLivre)}</div></div><div class="chip"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div></div></div>
     <div class="acts"><a href="#lancar"><svg class="i"><use href="#i-plus"/></svg>Lançar gasto</a><button data-act="gasRapido"><svg class="i"><use href="#i-fuel"/></svg>Abasteci ${R(GAS().valor||200)}</button><a href="#ajustes" class="ghost">Atualizar saldo</a></div></section>
     <section class="p"><div class="lbl">Hoje com o seu dinheiro</div><div class="do ${cs[0]==="r"?"neg":cs[0]==="g"?"pos":cs[0]==="a"?"warn":""}">${esc(cs[1])}</div><p class="note" style="margin:0">${cs[2]}</p>
       <h3>Avisos</h3>${alertHTML(alertas())||'<div class="alert g"><b>Tudo em ordem</b>Nenhum alerta.</div>'}</section></div>
+  ${passoAPasso(pl)}
   <div class="grid" style="margin-bottom:14px">${orcamento(pl)}${cartaoBox()}</div>
   <section class="p" style="margin-bottom:14px"><div class="row"><h2 style="margin:0">Mapa de ${nomeM(mes)}</h2><span class="note">para onde vai cada real que entra</span></div>${mapa(pl)}</section>
   <div class="grid">
@@ -29,6 +30,26 @@ V.inicio=()=>{
       <div class="kpi"><div class="lbl">Sobrou</div><div class="num ${t.saldo<0?"neg":"pos"}">${R(t.saldo)}</div>${delta(t.saldo,ta.saldo,true)}</div></div></section>
   </div>`;
 };
+/* em que mês você está e por quê */
+function ondeEstou(){
+  const cur=mesAtual(),hj=hoje(),c=cfg(),ini=diaSalDe(mes),fimD=new Date(diaSalDe(addM(mes,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
+  const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());
+  const fat=k=>mesConta({tipo:"gasto",forma:k,data:hj});
+  if(mes===cur)return`<section class="p soft" style="margin-bottom:14px"><b>Hoje é ${dBR(hj)}: você está no mês de ${MESES[+mes.slice(5)-1]}.</b> <span class="note" style="font-size:14px">${+c.diaSal>1?`Seu salário cai dia ${c.diaSal}, então o dinheiro deste mês vai de ${dBR(ini)} a ${dBR(fim)}.`:""} Compras no cartão hoje caem na fatura de ${MESES[+fat("Cartão Itaú").slice(5)-1].toLowerCase()} (Itaú) e de ${MESES[+fat("Cartão Nubank").slice(5)-1].toLowerCase()} (Nubank). Os meses seguintes são só previsão.</span></section>`;
+  return`<section class="p soft" style="margin-bottom:14px;border-color:var(--amb)"><b>Você está vendo ${nomeM(mes)}, que ${mes>cur?"ainda não começou: é só previsão":"já terminou"}.</b> <span class="note" style="font-size:14px">O mês de hoje é ${MESES[+cur.slice(5)-1]}.</span> <button class="lk" data-act="irHoje">Voltar para hoje →</button></section>`;
+}
+/* sugestão do app: o que fazer com o dinheiro do mês, passo a passo */
+function passoAPasso(pl){
+  const t=pl.t,c=cfg(),ds=divAbertas(),f=fase(),G=GAS();const itens=[];
+  if(t.casa)itens.push(`Separe <b>${R(t.casa)}</b> para ajudar em casa${+c.casaDia?` no dia ${c.casaDia}`:""}.`);
+  for(const k of["itau","nubank","outro"]){const v=t.card[k].ant+t.card[k].nov;if(v>0)itens.push(`Pague a fatura do ${CNOME[k].replace("Cartão ","")}: <b>${R(v)}</b> no dia ${c.venc[k]}.`)}
+  if(t.fixos)itens.push(`Contas fixas: <b>${R(t.fixos)}</b>.`);
+  if(G.valor)itens.push(`Gasolina: <b>${R(G.valor)}</b> por quinzena (toque em "Abasteci" quando abastecer).`);
+  if(pl.div>=5&&ds.length)itens.push(`Pague <b>${R(pl.div)}</b> da dívida ${esc(ds[0].banco)}.`);
+  if(pl.inv>=5)itens.push(`Guarde <b>${R(pl.inv)}</b> na ${esc(f.dest||"reserva")}.`);
+  itens.push(pl.disp>=5?`O resto é seu: gaste até <b>${R(pl.porDia)} por dia</b> (${R(pl.disp)} até o fim do mês), somando Pix e cartão.`:`Este mês não sobra para gastos livres: segure Pix e cartão até o próximo salário.`);
+  return`<section class="p" style="margin-bottom:14px"><h2>O que fazer com o dinheiro de ${MESES[+mes.slice(5)-1].toLowerCase()}</h2><ol style="margin:0;padding-left:22px;display:grid;gap:6px;font-size:15px">${itens.map(x=>`<li>${x}</li>`).join("")}</ol><p class="note" style="margin:10px 0 0">Sugestão do app. Mude ajuda em casa e guardar no orçamento logo abaixo.</p></section>`;
+}
 /* orçamento do mês: o app sugere, você pode mudar */
 function orcamento(pl){
   const c=cfg(),t=pl.t,ed=V.edOrc;const linha=(k,nome,valor,sug,sub)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><span><b>${nome}</b> <span class="tag ${sug?"":"pg"}">${sug?"sugestão do app":"você definiu"}</span><div class="note">${sub}</div></span><span class="num" style="font-size:18px">${R(valor)}</span></div>
@@ -40,7 +61,7 @@ function orcamento(pl){
 }
 /* cartão: o que já comprou que vai para a próxima fatura, e quanto ainda cabe */
 function cartaoBox(){
-  const cur=ymOf(hoje()),nx=addM(mes<cur?cur:mes,1),pn=plano(nx,true),t=pn.t;
+  const cur=mesAtual(),nx=mesConta({tipo:"gasto",forma:"Cartão Itaú",data:mes===cur?hoje():diaSalDe(mes)}),pn=plano(nx,true),t=pn.t;
   return`<section class="p"><h2>Cartão</h2><p class="note" style="margin:0 0 6px">Compras de agora caem na fatura de <b>${nomeM(nx)}</b> e saem do livre daquele mês.</p>
     <div class="row" style="margin:8px 0"><span>Já comprou (vai para ${curtoM(nx)})</span><span class="num">${R(t.cardLivre)}</span></div>
     <div class="row" style="margin:8px 0"><span>Livre de ${curtoM(nx)}</span><span class="num">${R(pn.livreTot)}</span></div>
@@ -169,7 +190,7 @@ V.dividas=()=>{
 };
 
 V.investir=()=>{
-  const f=fase(),cart=carteira(),alvo=custoVida()*6,c=cfg(),pl=plano(ymOf(hoje())),cs=conselho();
+  const f=fase(),cart=carteira(),alvo=custoVida()*6,c=cfg(),pl=plano(mesAtual()),cs=conselho();
   const aporte=pl.guardar,meta=(+c.rendaDesejada||0)/((+c.retirada||0.4)/100);
   const r=(+c.taxaReal||0.5)/100;let pat=cart.total,m=0;while(pat<meta&&m<720&&aporte>0){pat=pat*(1+r)+aporte;m++}
   const fx=fluxo();
@@ -193,7 +214,7 @@ V.investir=()=>{
   </div>`;
 };
 function desenharInv(){
-  const s=$("#gInv");if(!s)return;const c=cfg(),aporte=plano(ymOf(hoje())).guardar,r=(+c.taxaReal||0.5)/100,meta=(+c.rendaDesejada||0)/((+c.retirada||0.4)/100);
+  const s=$("#gInv");if(!s)return;const c=cfg(),aporte=plano(mesAtual()).guardar,r=(+c.taxaReal||0.5)/100,meta=(+c.rendaDesejada||0)/((+c.retirada||0.4)/100);
   const draw=()=>{const g=$("#gInv");if(!g)return;const W=g.clientWidth,H=g.clientHeight;if(!W)return;const anos=30;const pts=[];let p=carteira().total;for(let a=0;a<=anos;a++){pts.push(p);for(let k=0;k<12;k++)p=p*(1+r)+aporte}
     const mx=Math.max(meta,pts[anos])*1.05||1;const L=W<520?8:58,B=24,T=8;const x=a=>L+(W-L-8)*a/anos,y=v=>T+(H-T-B)*(1-v/mx);
     const ticks=W<520?"":[0,.5,1].map(f=>`<text x="${L-6}" y="${y(mx*f)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${(mx*f/1000).toFixed(0)} mil</text>`).join("");

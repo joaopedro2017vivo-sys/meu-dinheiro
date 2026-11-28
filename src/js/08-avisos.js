@@ -1,6 +1,6 @@
 /* ---------- avisos ---------- */
 function alertas(){
-  const pl=plano(mes),t=pl.t,out=[],cur=ymOf(hoje()),c=cfg();
+  const pl=plano(mes),t=pl.t,out=[],cur=mesAtual(),c=cfg();
   if(!c.sal)out.push(["a","Coloque seu salário","Vá em Ajustes e informe seu salário bruto. O app calcula INSS, IR, vales e 13º sozinho."]);
   if(pl.base<0)out.push(["r","Este mês não cabe tudo",`Depois das faturas, dos fixos e da ajuda em casa faltam ${R(-pl.base)}. Veja se dá para adiar uma compra no cartão ou combinar um valor menor em casa só neste mês.`]);
   else if(pl.disp<0)out.push(["r","Passou do livre do mês",`Pix, débito e cartão já passaram ${R(-pl.disp)} do que estava livre.`]);

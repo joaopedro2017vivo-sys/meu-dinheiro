@@ -2,7 +2,7 @@
 function mesConta(l){
   if(l.mes)return l.mes;const ym=ymOf(l.data);
   if(l.tipo!=="entrada"&&CARD(l.forma)){const f=+cfg().fech[CK(l.forma)]||0;if(!f)return addM(ym,1);return+l.data.slice(8,10)>=f?addM(ym,1):ym}
-  return ym;
+  return ciclo(l.data);
 }
 function ocorr(ym){
   const out=[];
@@ -55,7 +55,7 @@ function plano(ym,semLim){
   const guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
   const div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
   const livreTot=Math.max(0,base-guardar);const disp=livreTot-usado;
-  const hj=hoje(),cur=ymOf(hj);const dias=ym===cur?dim(ym)-(+hj.slice(8))+1:ym>cur?dim(ym):0;
+  const hj=hoje(),cur=mesAtual();const dias=ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
     const fx=Object.values(S.l).filter(l=>l&&l.fixo&&l.cat===cat&&l.tipo!=="entrada").reduce((s,l)=>s+(+l.valor||0),0);

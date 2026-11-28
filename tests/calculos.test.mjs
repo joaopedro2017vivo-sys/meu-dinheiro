@@ -13,7 +13,7 @@ function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
   const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -121,4 +121,12 @@ test("compra livre no cartão sai do livre do mês da fatura; guardar pode ser f
   assert.equal(p.guardar, 300);
   assert.equal(p.t.cardLivre, 200);
   perto(p.disp, p.base - 300 - 200);
+});
+
+test("o mês acompanha o salário: com salário no dia 5, 02/12 ainda é novembro", () => {
+  const T = app("2026-12-02T12:00:00");
+  T.config({ diaSal: 5, gas: { valor: 0 } });
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-12-02" }), "2026-11");
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-12-05" }), "2026-12");
+  assert.equal(T.plano("2026-11").dias, 3);   // 02, 03 e 04/12 até o próximo salário
 });

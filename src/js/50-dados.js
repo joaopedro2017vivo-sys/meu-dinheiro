@@ -1,6 +1,7 @@
 /* ---------- carregar dados ---------- */
 const LSK=DEMO?"meudinheiro-demo":"meudinheiro2";
 try{const j=JSON.parse(localStorage.getItem(LSK)||"null");if(j){for(const k of["cfg","l","d","i","f"])if(j[k])S[k]=j[k]}}catch(e){}
+mes=mesAtual();
 if(DEMO){$("#demo").style.display="block";if(!S.cfg)Object.assign(S,demoDados());modo="local";$("#sync").textContent="Modo demonstração";}
 render();
 /* instalar como programa no computador (app do Claude) */
@@ -36,7 +37,7 @@ if(!DEMO)(async()=>{
     const novo={cfg:null,l:{},d:{},i:{},f:{}};
     for(const d of snap.docs){const x=d.data();if(d.id==="cfg")novo.cfg=x;else if(/^[ldif]_/.test(d.id))novo[d.id[0]][d.id]=x}
     if(!snap.metadata.fromCache&&!seedFeito&&!(novo.cfg&&novo.cfg.seedVer==="v2")){seedFeito=true;importarSeed(novo)}
-    for(const k of["cfg","l","d","i","f"])S[k]=novo[k];modo="nuvem";
+    const primeira=modo!=="nuvem";for(const k of["cfg","l","d","i","f"])S[k]=novo[k];modo="nuvem";if(primeira)mes=mesAtual();
     $("#sync").textContent="Salvo na nuvem · só você vê seus dados";
     const ae=document.activeElement;if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&ae.id!=="q"))render();
   },err=>{clearTimeout(timer);modo="local";col=null;$("#sync").textContent="Não consegui conectar à nuvem. Salvando só neste navegador.";render()});

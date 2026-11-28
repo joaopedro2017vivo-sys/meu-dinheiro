@@ -13,6 +13,7 @@ document.addEventListener("click",async e=>{
   if(a==="orcEd"){V.edOrc=b.dataset.k;render();setTimeout(()=>{const i=$("#orcV");if(i){i.focus();i.select()}},0);return}
   if(a==="orcSug"){const c=cfg();V.edOrc=null;if(b.dataset.k==="casa")await salvar("cfg",{...c,casaV:0,casaAuto:true});else await salvar("cfg",{...c,guardarFixo:0});toast("Voltou para a sugestão do app.");return}
   if(a==="orcZero"){V.edOrc=null;await salvar("cfg",{...cfg(),casaV:0,casaAuto:false});toast("Certo: sem ajuda em casa.");return}
+  if(a==="irHoje"){mes=mesAtual();render();scrollTo(0,0);return}
   if(a==="ed"){editId=id;if(location.hash!=="#lancar")location.hash="lancar";render();return}
   if(a==="cancel"){editId=null;location.hash="extrato";return}
   if(a==="delL"){const old=await apagar(id);editId=null;location.hash="extrato";toast("Lançamento excluído",()=>salvar(id,old));return}
