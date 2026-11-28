@@ -32,11 +32,15 @@ if(!DEMO)(async()=>{
       await col.doc("cfg").set(ncfg);
       toast("Seus dados da planilha foram trazidos para o app.")}catch(e){console.error(e)}
   }
+  let patchFeito=false;
+  async function aplicarPatch(atual){try{if(!atual.cfg||!(await user.isOwner()))return;const sd=await db.doc("seed/patch").get();if(!sd.exists)return;const x=sd.data();
+    if(!x.id||(atual.cfg.patches||[]).includes(x.id))return;await col.doc("cfg").set({...atual.cfg,...(x.cfg||{}),patches:[...(atual.cfg.patches||[]),x.id]});mes=mesAtual()}catch(e){console.error(e)}}
   col.onSnapshot(snap=>{
     if(!snap.metadata.fromCache)clearTimeout(timer);
     const novo={cfg:null,l:{},d:{},i:{},f:{}};
     for(const d of snap.docs){const x=d.data();if(d.id==="cfg")novo.cfg=x;else if(/^[ldif]_/.test(d.id))novo[d.id[0]][d.id]=x}
     if(!snap.metadata.fromCache&&!seedFeito&&!(novo.cfg&&novo.cfg.seedVer==="v2")){seedFeito=true;importarSeed(novo)}
+    if(!snap.metadata.fromCache&&!patchFeito&&novo.cfg&&novo.cfg.seedVer==="v2"){patchFeito=true;aplicarPatch(novo)}
     const primeira=modo!=="nuvem";for(const k of["cfg","l","d","i","f"])S[k]=novo[k];modo="nuvem";if(primeira)mes=mesAtual();
     $("#sync").textContent="Salvo na nuvem · só você vê seus dados";
     const ae=document.activeElement;if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&ae.id!=="q"))render();

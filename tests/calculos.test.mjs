@@ -130,3 +130,10 @@ test("o mês acompanha o salário: com salário no dia 5, 02/12 ainda é novembr
   assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-12-05" }), "2026-12");
   assert.equal(T.plano("2026-11").dias, 3);   // 02, 03 e 04/12 até o próximo salário
 });
+
+test("com início do controle em dezembro, o app já abre em dezembro em 28/11", () => {
+  const T = app("2026-11-28T12:00:00");
+  T.config({ diaSal: 5, inicio: "2026-12", gas: { valor: 0 } });
+  assert.equal(T.mesAtual(), "2026-12");
+  assert.equal(T.plano("2026-12").dias, 31);   // de 05/12 a 04/01
+});

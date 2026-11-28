@@ -63,7 +63,7 @@ document.addEventListener("submit",async e=>{
     const sc=num(v("a5"));
     await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
       fech:{itau:num(v("c1")),nubank:num(v("c3")),outro:num(v("c5"))},venc:{itau:num(v("c2")),nubank:num(v("c4")),outro:num(v("c6"))},
-      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
+      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},inicio:v("ic")||"",casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
       rendaDesejada:num(v("a6")),taxaReal:num(v("a7"))||0.5,retirada:num(v("a8"))||0.4,custoVida:num(v("a9")),lim,tipoCat});toast("Ajustes salvos.");return}
   if(f.id==="fD"){const id="d_"+uid();const ordem=Math.max(0,...Object.values(S.d).map(d=>+d?.ordem||0))+1;await salvar(id,{id,banco:v("db").trim(),saldo:num(v("ds")),juros:num(v("dj")),tipo:v("dt").trim(),ordem,pago:false});toast("Dívida cadastrada.");return}
   if(f.id==="fI"){const id="i_"+uid();await salvar(id,{id,nome:v("in").trim(),app:v("ia").trim(),tipo:v("it"),valor:num(v("iv")),pct:num(v("ip"))||0,atualizado:hoje()});toast("Investimento cadastrado.");return}

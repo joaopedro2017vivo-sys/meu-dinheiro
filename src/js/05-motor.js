@@ -55,7 +55,7 @@ function plano(ym,semLim){
   const guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
   const div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
   const livreTot=Math.max(0,base-guardar);const disp=livreTot-usado;
-  const hj=hoje(),cur=mesAtual();const dias=ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
+  const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
     const fx=Object.values(S.l).filter(l=>l&&l.fixo&&l.cat===cat&&l.tipo!=="entrada").reduce((s,l)=>s+(+l.valor||0),0);

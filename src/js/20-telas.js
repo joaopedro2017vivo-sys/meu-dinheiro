@@ -3,7 +3,7 @@ const V={};
 V.inicio=()=>{
   if(!S.cfg)return modo==="carregando"?'<p class="note">Carregando seus dados…</p>':boasVindas();
   const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=mesAtual();const cs=conselho();
-  const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
+  const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":mes===cur&&antesDoInicio()?`Livre para gastar de ${dBR(diaSalDe(mes)).slice(0,5)} em diante`:"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
     <div class="note">${pl.dias?`<b style="color:#fff">${R(pl.porDia)} por dia</b> · `:""}de ${R(pl.livreTot)} livres; já usou ${R(pl.usado)}${pl.disp<0?` · <b style="color:#ffd0d0">passou ${R(-pl.disp)}</b>`:""}</div>
     <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>`;
   const top=Object.entries(t.porCat).sort((a,b)=>b[1]-a[1]).slice(0,7);const perg=gasPerguntas();
@@ -35,20 +35,40 @@ function ondeEstou(){
   const cur=mesAtual(),hj=hoje(),c=cfg(),ini=diaSalDe(mes),fimD=new Date(diaSalDe(addM(mes,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());
   const fat=k=>mesConta({tipo:"gasto",forma:k,data:hj});
+  if(mes===cur&&hj<ini)return`<section class="p soft" style="margin-bottom:14px"><b>Seu controle começa no salário de ${dBR(ini)}.</b> <span class="note" style="font-size:14px">O mês de ${MESES[+mes.slice(5)-1].toLowerCase()} vai de ${dBR(ini)} a ${dBR(fim)}: o salário desse dia paga as faturas do que você gastou no cartão até agora. O que comprar no cartão hoje cai na fatura de ${MESES[+fat("Cartão Itaú").slice(5)-1].toLowerCase()} (Itaú) e de ${MESES[+fat("Cartão Nubank").slice(5)-1].toLowerCase()} (Nubank).</span></section>`;
   if(mes===cur)return`<section class="p soft" style="margin-bottom:14px"><b>Hoje é ${dBR(hj)}: você está no mês de ${MESES[+mes.slice(5)-1]}.</b> <span class="note" style="font-size:14px">${+c.diaSal>1?`Seu salário cai dia ${c.diaSal}, então o dinheiro deste mês vai de ${dBR(ini)} a ${dBR(fim)}.`:""} Compras no cartão hoje caem na fatura de ${MESES[+fat("Cartão Itaú").slice(5)-1].toLowerCase()} (Itaú) e de ${MESES[+fat("Cartão Nubank").slice(5)-1].toLowerCase()} (Nubank). Os meses seguintes são só previsão.</span></section>`;
   return`<section class="p soft" style="margin-bottom:14px;border-color:var(--amb)"><b>Você está vendo ${nomeM(mes)}, que ${mes>cur?"ainda não começou: é só previsão":"já terminou"}.</b> <span class="note" style="font-size:14px">O mês de hoje é ${MESES[+cur.slice(5)-1]}.</span> <button class="lk" data-act="irHoje">Voltar para hoje →</button></section>`;
 }
 /* sugestão do app: o que fazer com o dinheiro do mês, passo a passo */
+/* linha do tempo do mês: o salário que cai no dia do pagamento paga as faturas do que você gastou no mês anterior */
+function janelaFatura(ym,k){const f=+cfg().fech[k]||1,ant=addM(ym,-1);const ini=ant+"-"+pad(Math.min(f,dim(ant)));const fd=new Date(ym+"-"+pad(Math.min(f,dim(ym)))+"T12:00");fd.setDate(fd.getDate()-1);return[ini,fd.getFullYear()+"-"+pad(fd.getMonth()+1)+"-"+pad(fd.getDate())]}
+function linhaDoTempo(ym){
+  const pl=plano(ym),t=pl.t,c=cfg(),G=GAS(),ev=[];const ini=diaSalDe(ym),fimD=new Date(diaSalDe(addM(ym,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
+  const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());const noCiclo=d=>d<ini?ini:d>fim?fim:d;
+  const h=t.h;ev.push({d:ini,v:h.liq,t:"Salário",x:"cai na conta"});
+  if(h.vt+h.va-h.dvt>0)ev.push({d:ini,v:h.vt+h.va-h.dvt,t:"Vales",x:`${h.dias} dias úteis`});
+  if(h.t13){const m=+ym.slice(5);ev.push({d:m===11?ym+"-30":ym+"-20",v:h.t13,t:m===11?"13º — 1ª parcela":"13º — 2ª parcela",x:m===11?"até 30/11":"até 20/12"})}
+  for(const o of t.oc)if(o.l.tipo==="entrada")ev.push({d:noCiclo(o.data),v:o.valor,t:o.l.desc,x:"entrada extra"});
+  if(t.casa)ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))),v:-t.casa,t:"Ajuda em casa",x:casaEhSug()?"sugestão do app":""});
+  for(const k of["itau","nubank","outro"]){const ct=t.card[k],v=ct.ant+ct.nov;if(v<=0)continue;const[a,b]=janelaFatura(ym,k);
+    ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)))),v:-v,t:"Fatura "+CNOME[k].replace("Cartão ",""),x:`compras de ${dBR(a).slice(0,5)} a ${dBR(b).slice(0,5)}: ${R(ct.nov)}${ct.ant?` + ${R(ct.ant)} que já devia`:""}`})}
+  for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat!=="Gasolina"&&(o.l.fixo||AGEND(o.l.forma)))ev.push({d:noCiclo(o.data),v:-o.valor,t:o.l.desc,x:o.l.fixo?"fixo":"Pix agendado"});
+  if(G.valor)for(const q of t.gas.q){const v=q.ls.length?q.v:q.pulou?0:G.valor;if(v>0)ev.push({d:noCiclo(q.fim),v:-v,t:`Gasolina ${q.q}ª quinzena`,x:q.ls.length?"abastecido":"previsto"})}
+  /* guardar só depois da última entrada do mês (ex.: 13º no dia 20), para não faltar antes */
+  const ultEnt=ev.filter(e=>e.v>0).reduce((m,e)=>e.d>m?e.d:m,ini);const dG=new Date(ultEnt+"T12:00");dG.setDate(dG.getDate()+1);const diaG=noCiclo(dG.getFullYear()+"-"+pad(dG.getMonth()+1)+"-"+pad(dG.getDate()));
+  if(t.varPix>0)ev.push({d:noCiclo(hoje()),v:-t.varPix,t:"Já gastou no Pix / débito",x:"gastos do dia a dia lançados"});
+  if(pl.div>=5)ev.push({d:diaG,v:-pl.div,t:"Pagar dívida "+(divAbertas()[0]?.banco||""),x:"guardar"});
+  if(pl.inv>=5)ev.push({d:diaG,v:-pl.inv,t:"Guardar na reserva",x:esc(fase().dest||"")});
+  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.v-a.v);let s=0,min=0,minE=null;for(const e of ev){s+=e.v;e.s=s;if(s<min){min=s;minE=e}}
+  return{ev,ini,fim,pl,min,minE};
+}
 function passoAPasso(pl){
-  const t=pl.t,c=cfg(),ds=divAbertas(),f=fase(),G=GAS();const itens=[];
-  if(t.casa)itens.push(`Separe <b>${R(t.casa)}</b> para ajudar em casa${+c.casaDia?` no dia ${c.casaDia}`:""}.`);
-  for(const k of["itau","nubank","outro"]){const v=t.card[k].ant+t.card[k].nov;if(v>0)itens.push(`Pague a fatura do ${CNOME[k].replace("Cartão ","")}: <b>${R(v)}</b> no dia ${c.venc[k]}.`)}
-  if(t.fixos)itens.push(`Contas fixas: <b>${R(t.fixos)}</b>.`);
-  if(G.valor)itens.push(`Gasolina: <b>${R(G.valor)}</b> por quinzena (toque em "Abasteci" quando abastecer).`);
-  if(pl.div>=5&&ds.length)itens.push(`Pague <b>${R(pl.div)}</b> da dívida ${esc(ds[0].banco)}.`);
-  if(pl.inv>=5)itens.push(`Guarde <b>${R(pl.inv)}</b> na ${esc(f.dest||"reserva")}.`);
-  itens.push(pl.disp>=5?`O resto é seu: gaste até <b>${R(pl.porDia)} por dia</b> (${R(pl.disp)} até o fim do mês), somando Pix e cartão.`:`Este mês não sobra para gastos livres: segure Pix e cartão até o próximo salário.`);
-  return`<section class="p" style="margin-bottom:14px"><h2>O que fazer com o dinheiro de ${MESES[+mes.slice(5)-1].toLowerCase()}</h2><ol style="margin:0;padding-left:22px;display:grid;gap:6px;font-size:15px">${itens.map(x=>`<li>${x}</li>`).join("")}</ol><p class="note" style="margin:10px 0 0">Sugestão do app. Mude ajuda em casa e guardar no orçamento logo abaixo.</p></section>`;
+  const lt=linhaDoTempo(mes),hj=hoje();
+  return`<section class="p" style="margin-bottom:14px"><div class="row" style="flex-wrap:wrap"><h2 style="margin:0">Linha do tempo de ${MESES[+mes.slice(5)-1].toLowerCase()}</h2><span class="note">${dBR(lt.ini)} a ${dBR(lt.fim)}</span></div>
+  <p class="note" style="margin:6px 0 10px">O salário do dia ${+lt.ini.slice(8)} paga as faturas do que você gastou no cartão no mês anterior. A última coluna mostra quanto sobra depois de cada coisa.</p>
+  <table class="stack"><thead><tr><th>Dia</th><th>O quê</th><th class="r">Valor</th><th class="r">Sobra</th></tr></thead><tbody>${lt.ev.map(e=>`<tr style="${e.d<hj?"opacity:.55":""}"><td>${dBR(e.d).slice(0,5)}</td><td><b style="font-weight:600">${esc(e.t)}</b>${e.x?`<div class="note">${e.x}</div>`:""}</td><td class="r ${e.v>0?"pos":""}">${e.v>0?"+":"−"} ${R(Math.abs(e.v))}</td><td class="r ${e.s<0?"neg":""}">${R(e.s)}</td></tr>`).join("")}</tbody></table>
+  ${lt.min<0?(()=>{const prox=lt.ev.find(e=>e.d>lt.minE.d&&e.v>0);return`<div class="alert r" style="margin-top:12px"><b>Dia ${dBR(lt.minE.d).slice(0,5)} falta ${R(-lt.min)} na conta</b>${prox?`O dinheiro só volta a cobrir no dia ${dBR(prox.d).slice(0,5)} (${esc(prox.t)}). `:""}Para não entrar no cheque especial: combine de dar a ajuda em casa depois desse dia, ou deixe o dinheiro do mês anterior na conta até lá.</div>`})():""}
+  <div class="alert ${lt.pl.disp>=5?"g":"a"}" style="margin-top:12px"><b>${lt.pl.disp>=5?`Livre para o dia a dia: ${R(lt.pl.disp)} (${R(lt.pl.porDia)} por dia)`:"Não sobra para gastos livres"}</b>${lt.pl.disp>=5?"Pix, débito e compras novas no cartão saem daqui. O que comprar no cartão agora vai para a fatura do mês que vem.":"Segure Pix e cartão até o próximo salário."}</div></section>`;
 }
 /* orçamento do mês: o app sugere, você pode mudar */
 function orcamento(pl){
@@ -256,6 +276,7 @@ V.ajustes=()=>{
   return`<div class="grid"><section class="p"><h2>Salário</h2><form id="fA"><div class="f2">${f("a1","Salário bruto (R$)",c.sal)}${f("a3","Dia que o salário cai",c.diaSal)}${f("a2","Auxílio transporte por dia (R$)",c.vt)}${f("a2b","Auxílio alimentação por dia (R$)",c.va)}${f("a2c","Dependentes no IR",c.dep)}${sel("a2d","Recebe 13º?",c.treze)}${sel("a2e","Empresa desconta 6% do VT?",c.descVT)}</div>
    <h3>Gasolina</h3><div class="f3">${f("g1","Abastecimento por quinzena (R$)",GAS().valor||"")}<div><label for="g2">Costuma pagar com</label><select id="g2">${FORMAS.map(x=>`<option ${GAS().forma===x?"selected":""}>${x}</option>`).join("")}</select></div></div><p class="note">Vazio ou zero = desliga. Com valor, o plano reserva esse valor em cada quinzena até você lançar o abastecimento, e o fixo de gasolina deixa de contar.</p>
    <h3>Ajuda em casa</h3><div class="f3">${f("h1","Valor",c.casaV||"")}<div><label for="h2">Como</label><select id="h2"><option value="R$" ${c.casaTipo!=="%"?"selected":""}>R$ fixo por mês</option><option value="%" ${c.casaTipo==="%"?"selected":""}>% do que recebo</option></select></div>${f("h3","Dia que entrega",c.casaDia)}</div>${f("h4","Sugestão automática (% do salário líquido)",c.casaPctSug)}<p class="note">Valor vazio = o app sugere (hoje ${R(casaSug(mes))}). Não precisa lançar no extrato: sai sozinho todo mês.</p>
+   <h3>Início do controle</h3><div class="f2"><div><label for="ic">Começar a partir do salário de</label><input id="ic" type="month" value="${esc(c.inicio||"")}"></div></div><p class="note">Os meses antes disso ficam de fora. O app abre nesse mês até ele terminar.</p>
    <h3>Cartões</h3><div class="f2">${f("c1","Itaú fecha no dia",c.fech.itau)}${f("c2","Itaú vence no dia",c.venc.itau)}${f("c3","Nubank fecha no dia",c.fech.nubank)}${f("c4","Nubank vence no dia",c.venc.nubank)}${f("c5","Outro cartão fecha no dia",c.fech.outro)}${f("c6","Outro cartão vence no dia",c.venc.outro)}</div><p class="note">O vencimento serve para avisar a data da fatura. Confira no app do banco.</p>
    <h3>Conta</h3><div class="f2">${f("a5","Saldo em conta hoje (R$)",c.saldoConta)}<div><label>Informado em</label><input value="${dBR(c.saldoContaEm)||"—"}" disabled></div>${f("a4","Colchão mínimo na conta (R$)",c.colchao)}</div>
    <h3>Plano</h3><div class="f3">${f("p1","Guardar (% do que entra)",c.pctG)}${f("p2","No máximo (% da sobra)",c.pctMax)}${f("p3","Do guardado, % p/ dívidas",c.pctDiv)}</div>${f("p5","Guardar por mês (R$, vazio = sugestão)",c.guardarFixo||"")}${f("p4","Pagar por mês nas dívidas (R$, vazio = automático)",c.pagDiv||"")}

@@ -1,11 +1,14 @@
 /* ---------- estado ---------- */
 const S={cfg:null,l:{},d:{},i:{},f:{}};
 let col=null,modo="carregando",mes=ymOf(hoje()),undo=null,editId=null,tipoL="gasto";
-const DEF={sal:0,vt:0,va:0,diaSal:5,dep:0,treze:true,descVT:false,fech:{itau:5,nubank:8,outro:5},venc:{itau:12,nubank:15,outro:12},gas:{valor:200,forma:"Pix",desde:"2026-11-16",skip:{}},casaV:0,casaAuto:true,casaPctSug:15,guardarFixo:0,casaTipo:"R$",casaDia:5,pctG:20,pctMax:50,pctDiv:75,colchao:300,pagDiv:0,rendaDesejada:3000,taxaReal:0.5,retirada:0.4,custoVida:0,saldoConta:0,saldoContaEm:"",lim:{},tipoCat:{},mesAj:{}};
+const DEF={sal:0,vt:0,va:0,diaSal:5,dep:0,treze:true,descVT:false,fech:{itau:5,nubank:8,outro:5},venc:{itau:12,nubank:15,outro:12},gas:{valor:200,forma:"Pix",desde:"2026-11-16",skip:{}},inicio:"",patches:[],casaV:0,casaAuto:true,casaPctSug:15,guardarFixo:0,casaTipo:"R$",casaDia:5,pctG:20,pctMax:50,pctDiv:75,colchao:300,pagDiv:0,rendaDesejada:3000,taxaReal:0.5,retirada:0.4,custoVida:0,saldoConta:0,saldoContaEm:"",lim:{},tipoCat:{},mesAj:{}};
 const cfg=()=>{const c=Object.assign({},DEF,S.cfg||{});c.fech=Object.assign({},DEF.fech,c.fech);c.venc=Object.assign({},DEF.venc,c.venc);return c};
 /* o "mês" do app acompanha o salário: se ele cai dia 5, o mês vai do dia 5 ao dia 4 do mês seguinte */
 const ciclo=d=>{const s=+cfg().diaSal||1;return s>1&&+d.slice(8,10)<s?addM(ymOf(d),-1):ymOf(d)};
-const mesAtual=()=>ciclo(hoje());
+const inicioControle=()=>cfg().inicio||"";
+/* mês de hoje pelo salário; se o controle começa num salário que ainda vai cair, já mostra esse mês */
+const mesAtual=()=>{const m=ciclo(hoje()),i=inicioControle();return i&&i>m?i:m};
+const antesDoInicio=()=>hoje()<diaSalDe(mesAtual());
 const diaSalDe=ym=>ym+"-"+pad(Math.min(+cfg().diaSal||1,dim(ym)));
 const ess=cat=>{const t=cfg().tipoCat[cat];return t?t==="Essencial":ESS0.has(cat)};
 const bucket=id=>id[0]==="l"?S.l:id[0]==="d"?S.d:id[0]==="i"?S.i:S.f;
