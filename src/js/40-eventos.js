@@ -10,6 +10,9 @@ document.addEventListener("click",async e=>{
     if(a==="gasNao"){const c=cfg();const gas={...(c.gas||{}),skip:{...((c.gas||{}).skip||{}),[qKey(ym,q)]:true}};await salvar("cfg",{...c,gas});toast("Certo: sem abastecimento nessa quinzena.");return}
     const id="l_"+uid();await salvar(id,{id,tipo:"gasto",desc:"Abastecimento",valor:G.valor,data:fim<hoje()?fim:hoje(),cat:"Gasolina",forma:G.forma,parc:1,fixo:false});toast(`Lançado: ${R(G.valor)} na ${qNome(ym,q)}.`,()=>apagar(id));return}
   if(a==="instalar"){try{const r=await DESK.install.request();if(r==="installed"){DESKST="installed";toast("Instalando o Meu Dinheiro no computador…");render()}else if(r==="failed")toast("Não deu para instalar agora. Tente pelo menu do app: Instalar como app.")}catch(e){toast("Não deu para instalar agora.")}return}
+  if(a==="orcEd"){V.edOrc=b.dataset.k;render();setTimeout(()=>{const i=$("#orcV");if(i){i.focus();i.select()}},0);return}
+  if(a==="orcSug"){const c=cfg();V.edOrc=null;if(b.dataset.k==="casa")await salvar("cfg",{...c,casaV:0,casaAuto:true});else await salvar("cfg",{...c,guardarFixo:0});toast("Voltou para a sugestão do app.");return}
+  if(a==="orcZero"){V.edOrc=null;await salvar("cfg",{...cfg(),casaV:0,casaAuto:false});toast("Certo: sem ajuda em casa.");return}
   if(a==="ed"){editId=id;if(location.hash!=="#lancar")location.hash="lancar";render();return}
   if(a==="cancel"){editId=null;location.hash="extrato";return}
   if(a==="delL"){const old=await apagar(id);editId=null;location.hash="extrato";toast("Lançamento excluído",()=>salvar(id,old));return}
@@ -47,6 +50,9 @@ document.addEventListener("submit",async e=>{
     if(!o.valor){toast("Coloque um valor maior que zero.");return}
     await salvar(id,o);const novo=!editId;editId=null;mes=mesConta(o);
     if(novo){toast(`Lançado: ${o.desc} — ${R(total)}${parc>1?" em "+parc+"x":""}`,()=>apagar(id));render();$("#ld")?.focus()}else location.hash="extrato";return}
+  if(f.id==="fOrc"){const c=cfg(),k=f.dataset.k,val=num(v("orcV"));V.edOrc=null;
+    if(k==="casa")await salvar("cfg",{...c,casaV:val,casaTipo:"R$",casaAuto:val>0?c.casaAuto:false});else await salvar("cfg",{...c,guardarFixo:val});
+    toast(k==="casa"?`Ajuda em casa: ${R(val)} por mês.`:`Guardar: ${R(val)} por mês.`);return}
   if(f.id==="fG"){const val=num(v("gv"));if(!val){toast("Coloque o valor.");return}const id="l_"+uid();const dt=v("gd")||hoje();await salvar(id,{id,tipo:"gasto",desc:v("gp").trim()||"Abastecimento",valor:val,data:dt,cat:"Gasolina",forma:v("gf"),parc:1,fixo:false});const g=gasMes(ymOf(dt));toast(`Abastecimento de ${R(val)} lançado.${g.lancado>g.previsto?" Passou "+R(g.lancado-g.previsto)+" do previsto no mês.":""}`,()=>apagar(id));return}
   if(f.id==="fGo"){const val=num(v("gov"));if(!val)return;const id="l_"+uid();await salvar(id,{id,tipo:"gasto",desc:"Abastecimento",valor:val,data:v("god"),cat:"Gasolina",forma:GAS().forma,parc:1,fixo:false});toast(`Lançado: ${R(val)}.`,()=>apagar(id));return}
   if(f.id==="fC"){const c=cfg();const val=num(v("cv"));if(!val){toast("Coloque um valor maior que zero.");return}if(v("ct")==="%"&&val>100){toast("A porcentagem precisa ser até 100.");return}await salvar("cfg",{...c,casaV:val,casaTipo:v("ct"),casaDia:+v("cd")||5});toast("Pronto: a ajuda em casa já sai todo mês do plano.");return}
@@ -56,7 +62,7 @@ document.addEventListener("submit",async e=>{
     const sc=num(v("a5"));
     await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
       fech:{itau:num(v("c1")),nubank:num(v("c3")),outro:num(v("c5"))},venc:{itau:num(v("c2")),nubank:num(v("c4")),outro:num(v("c6"))},
-      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},casaV:num(v("h1")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
+      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
       rendaDesejada:num(v("a6")),taxaReal:num(v("a7"))||0.5,retirada:num(v("a8"))||0.4,custoVida:num(v("a9")),lim,tipoCat});toast("Ajustes salvos.");return}
   if(f.id==="fD"){const id="d_"+uid();const ordem=Math.max(0,...Object.values(S.d).map(d=>+d?.ordem||0))+1;await salvar(id,{id,banco:v("db").trim(),saldo:num(v("ds")),juros:num(v("dj")),tipo:v("dt").trim(),ordem,pago:false});toast("Dívida cadastrada.");return}
   if(f.id==="fI"){const id="i_"+uid();await salvar(id,{id,nome:v("in").trim(),app:v("ia").trim(),tipo:v("it"),valor:num(v("iv")),pct:num(v("ip"))||0,atualizado:hoje()});toast("Investimento cadastrado.");return}

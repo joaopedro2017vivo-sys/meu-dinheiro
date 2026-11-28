@@ -66,10 +66,11 @@ test("parcelas aparecem nos meses seguintes e terminam", () => {
 test("plano: ajuda em casa sai antes da sobra", () => {
   const T = app();
   T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaV: 500, gas: { valor: 0 } });
+  T.S.l = {}; T.S.f = {};
   const p = T.plano("2027-01");
   perto(p.t.ent, 3000 - T.inss(3000));
   perto(p.base, p.t.ent - 500);
-  perto(p.guardar, Math.min(p.t.ent * 0.2, p.base * 0.5));
+  perto(p.guardar, Math.min(p.t.ent * 0.2, (p.base - p.usado) * 0.5));
 });
 
 test("gasolina: reserva o previsto até lançar e avisa quando passa", () => {
@@ -96,4 +97,28 @@ test("dívidas são pagas na ordem da fila", () => {
   assert.equal(cr.ds[0].fim, "2026-11");
   assert.equal(cr.ds[1].fim, "2027-01");   // 200 + 500 + 200
   assert.equal(cr.fim, "2027-01");
+});
+
+test("ajuda em casa: sem valor definido, o app sugere 15% do líquido", () => {
+  const T = app();
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, gas: { valor: 0 } });
+  T.S.l = {}; T.S.f = {};
+  const p = T.plano("2027-01");
+  assert.equal(p.t.casa, Math.round((3000 - 248.6) * 0.15 / 10) * 10);
+  T.S.f = { "f_2027-01": { itau: 2600 } };
+  assert.equal(T.plano("2027-01").t.casa, 150);   // só cabe o que sobra depois da fatura, arredondado para baixo
+  T.S.f = {};
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaAuto: false, gas: { valor: 0 } });
+  assert.equal(T.plano("2027-01").t.casa, 0);
+});
+
+test("compra livre no cartão sai do livre do mês da fatura; guardar pode ser fixo", () => {
+  const T = app();
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaAuto: false, guardarFixo: 300, fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 0 } });
+  T.S.f = {};
+  T.S.l = { a: L("a", { desc: "Roupa", valor: 200, data: "2026-12-20", forma: "Cartão Itaú", cat: "Roupa" }) };
+  const p = T.plano("2027-01");
+  assert.equal(p.guardar, 300);
+  assert.equal(p.t.cardLivre, 200);
+  perto(p.disp, p.base - 300 - 200);
 });
