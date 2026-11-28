@@ -137,3 +137,13 @@ test("com início do controle em dezembro, o app já abre em dezembro em 28/11",
   assert.equal(T.mesAtual(), "2026-12");
   assert.equal(T.plano("2026-12").dias, 31);   // de 05/12 a 04/01
 });
+
+test("a 1ª parcela do 13º (30/11) entra no primeiro mês controlado, dezembro", () => {
+  const T = app("2026-11-28T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, diaSal: 5, inicio: "2026-12", casaAuto: false, gas: { valor: 0 } });
+  T.S.l = {}; T.S.f = {};
+  const dez = T.tot("2026-12"), nov = T.tot("2026-11");
+  perto(dez.ent13Antes, 1500);
+  perto(dez.ent, T.holerite("2026-12").recebo + 1500);
+  perto(nov.ent, T.holerite("2026-11").recebo - 1500);   // não conta duas vezes
+});

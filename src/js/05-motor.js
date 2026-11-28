@@ -38,7 +38,11 @@ function tot(ym){
   t.casa=casaMes(ym,h);t.casaSugCheia=0;
   if(casaEhSug()){const pre=h.recebo+t.entExtra-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
   if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
-  t.ent=h.recebo+t.entExtra;t.gasto=t.cartoes+t.fixos+t.casa+t.pix+t.gasRes;t.saldo=t.ent-t.gasto-t.inv;
+  /* o 13º que cai pouco antes do início do controle (ex.: 1ª parcela em 30/11) entra no primeiro mês controlado */
+  const ini=inicioControle();t.ent13Antes=0;
+  if(ini&&ym===ini){const hp=holerite(addM(ym,-1));if(hp.t13>0)t.ent13Antes=hp.t13}
+  const h13fora=ini&&addM(ym,1)===ini?h.t13:0;
+  t.ent=h.recebo-h13fora+t.entExtra+t.ent13Antes;t.gasto=t.cartoes+t.fixos+t.casa+t.pix+t.gasRes;t.saldo=t.ent-t.gasto-t.inv;
   for(const o of ocorr(addM(ym,1)))if(o.card&&mesConta(o.l)===addM(ym,1)&&ymOf(o.l.data)===ym)t.novasCartao+=o.valor;
   return t;
 }

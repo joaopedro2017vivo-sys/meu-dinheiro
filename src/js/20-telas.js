@@ -47,6 +47,7 @@ function linhaDoTempo(ym){
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());const noCiclo=d=>d<ini?ini:d>fim?fim:d;
   const h=t.h;ev.push({d:ini,v:h.liq,t:"Salário",x:"cai na conta"});
   if(h.vt+h.va-h.dvt>0)ev.push({d:ini,v:h.vt+h.va-h.dvt,t:"Vales",x:`${h.dias} dias úteis`});
+  if(t.ent13Antes){const p=addM(ym,-1);ev.push({d:ini,v:t.ent13Antes,t:"13º — 1ª parcela",x:`cai até ${dim(p)}/${p.slice(5)} e fica na conta para as contas de ${MESES[+ym.slice(5)-1].toLowerCase()}`})}
   if(h.t13){const m=+ym.slice(5);ev.push({d:m===11?ym+"-30":ym+"-20",v:h.t13,t:m===11?"13º — 1ª parcela":"13º — 2ª parcela",x:m===11?"até 30/11":"até 20/12"})}
   for(const o of t.oc)if(o.l.tipo==="entrada")ev.push({d:noCiclo(o.data),v:o.valor,t:o.l.desc,x:"entrada extra"});
   if(t.casa)ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))),v:-t.casa,t:"Ajuda em casa",x:casaEhSug()?"sugestão do app":""});
@@ -57,7 +58,7 @@ function linhaDoTempo(ym){
   /* guardar só depois da última entrada do mês (ex.: 13º no dia 20), para não faltar antes */
   const ultEnt=ev.filter(e=>e.v>0).reduce((m,e)=>e.d>m?e.d:m,ini);const dG=new Date(ultEnt+"T12:00");dG.setDate(dG.getDate()+1);const diaG=noCiclo(dG.getFullYear()+"-"+pad(dG.getMonth()+1)+"-"+pad(dG.getDate()));
   if(t.varPix>0)ev.push({d:noCiclo(hoje()),v:-t.varPix,t:"Já gastou no Pix / débito",x:"gastos do dia a dia lançados"});
-  if(pl.div>=5)ev.push({d:diaG,v:-pl.div,t:"Pagar dívida "+(divAbertas()[0]?.banco||""),x:"guardar"});
+  if(pl.div>=5)ev.push({d:diaG,v:-pl.div,t:"Pagar dívidas",x:(()=>{let r=pl.div;const o=[];for(const d of divAbertas()){if(r<=0.5)break;const p=Math.min(r,+d.saldo);o.push(`${esc(d.banco)} ${R(p)}${p>=+d.saldo-0.005?" (quita)":""}`);r-=p}return o.join(" · ")})()});
   if(pl.inv>=5)ev.push({d:diaG,v:-pl.inv,t:"Guardar na reserva",x:esc(fase().dest||"")});
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.v-a.v);let s=0,min=0,minE=null;for(const e of ev){s+=e.v;e.s=s;if(s<min){min=s;minE=e}}
   return{ev,ini,fim,pl,min,minE};
