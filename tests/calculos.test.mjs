@@ -147,3 +147,10 @@ test("a 1ª parcela do 13º (30/11) entra no primeiro mês controlado, dezembro"
   perto(dez.ent, T.holerite("2026-12").recebo + 1500);
   perto(nov.ent, T.holerite("2026-11").recebo - 1500);   // não conta duas vezes
 });
+
+test("gasto lançado antes do início do controle conta no primeiro mês (dezembro)", () => {
+  const T = app("2026-11-28T12:00:00");
+  T.config({ diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 0 } });
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-11-28", parc: 1 }), "2026-12");
+  assert.equal(T.mesConta({ tipo: "gasto", forma: "Cartão Itaú", data: "2026-11-03", parc: 1 }), "2026-11");   // fatura de novembro continua em novembro
+});

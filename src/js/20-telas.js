@@ -54,7 +54,8 @@ function linhaDoTempo(ym){
   for(const k of["itau","nubank","outro"]){const ct=t.card[k],v=ct.ant+ct.nov;if(v<=0)continue;const[a,b]=janelaFatura(ym,k);
     ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)))),v:-v,t:"Fatura "+CNOME[k].replace("Cartão ",""),x:`compras de ${dBR(a).slice(0,5)} a ${dBR(b).slice(0,5)}: ${R(ct.nov)}${ct.ant?` + ${R(ct.ant)} que já devia`:""}`})}
   for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat!=="Gasolina"&&(o.l.fixo||AGEND(o.l.forma)))ev.push({d:noCiclo(o.data),v:-o.valor,t:o.l.desc,x:o.l.fixo?"fixo":"Pix agendado"});
-  if(G.valor)for(const q of t.gas.q){const v=q.ls.length?q.v:q.pulou?0:G.valor;if(v>0)ev.push({d:noCiclo(q.fim),v:-v,t:`Gasolina ${q.q}ª quinzena`,x:q.ls.length?"abastecido":"previsto"})}
+  for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat==="Gasolina"&&!o.l.fixo)ev.push({d:noCiclo(o.l.data),v:-o.valor,t:"Gasolina",x:`abasteceu em ${dBR(o.l.data).slice(0,5)}`});
+  if(G.valor)for(const q of t.gas.q){if(q.ls.length||q.pulou)continue;ev.push({d:noCiclo(q.fim),v:-G.valor,t:`Gasolina ${q.q}ª quinzena`,x:"previsto"})}
   /* guardar só depois da última entrada do mês (ex.: 13º no dia 20), para não faltar antes */
   const ultEnt=ev.filter(e=>e.v>0).reduce((m,e)=>e.d>m?e.d:m,ini);const dG=new Date(ultEnt+"T12:00");dG.setDate(dG.getDate()+1);const diaG=noCiclo(dG.getFullYear()+"-"+pad(dG.getMonth()+1)+"-"+pad(dG.getDate()));
   if(t.varPix>0)ev.push({d:noCiclo(hoje()),v:-t.varPix,t:"Já gastou no Pix / débito",x:"gastos do dia a dia lançados"});
@@ -105,7 +106,8 @@ function gasResumo(ym){
   const card=q=>`<div class="q ${q.st==="ok"?"ok":q.st==="pendente"?"pend":""}"><div class="lbl">${q.q}ª quinzena</div><div class="num" style="font-size:18px">${q.ls.length?R(q.v):q.pulou?"não abasteceu":R(G.valor)+" previsto"}</div><div class="note">${q.ls.length?q.ls.length+" abastecimento"+(q.ls.length>1?"s":"")+(q.extra?` · <span class="neg">+${R(q.extra)}</span>`:""):q.st==="pendente"?"não lançado":q.st==="agora"?"quinzena atual":q.pulou?"marcado":"ainda vai"} ${ico[q.st]}</div></div>`;
   const dif=g.lancado-g.previsto,fech=g.q.every(q=>q.ls.length||q.pulou);
   const ant=gasMes(addM(ym,-1)).lancado;
-  return`<div class="gas">${g.q.map(card).join("")}</div>
+  const fora=tot(ym).oc.filter(o=>!o.card&&o.l.cat==="Gasolina"&&!o.l.fixo&&ymOf(o.l.data)!==ym);
+  return`<div class="gas">${g.q.map(card).join("")}</div>${fora.map(o=>`<div class="row note" style="margin-top:6px"><span>+ abasteceu em ${dBR(o.l.data).slice(0,5)} (conta neste mês)</span><span class="num">${R(o.valor)}</span></div>`).join("")}
   <div class="row" style="margin-top:6px"><span>Abasteceu no mês</span><span class="num">${R(g.lancado)} <span class="note">/ ${R(g.previsto)}</span></span></div>
   ${dif>0.004?`<div class="alert a"><b>Você abasteceu ${R(dif)} a mais que o previsto</b>Previsto: ${R(G.valor)} por quinzena.${ant?` No mês anterior foram ${R(ant)}.`:""}</div>`:fech&&dif<-0.004?`<div class="alert g"><b>Gastou ${R(-dif)} a menos que o previsto</b>Esse dinheiro volta para o livre do mês.</div>`:""}`;
 }

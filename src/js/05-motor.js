@@ -2,7 +2,9 @@
 function mesConta(l){
   if(l.mes)return l.mes;const ym=ymOf(l.data);
   if(l.tipo!=="entrada"&&CARD(l.forma)){const f=+cfg().fech[CK(l.forma)]||0;if(!f)return addM(ym,1);return+l.data.slice(8,10)>=f?addM(ym,1):ym}
-  return ciclo(l.data);
+  /* gasto de Pix/débito feito antes do início do controle sai do primeiro mês controlado */
+  const m=ciclo(l.data),i=inicioControle();
+  return i&&m<i&&(+l.parc||1)<=1?i:m;
 }
 function ocorr(ym){
   const out=[];
