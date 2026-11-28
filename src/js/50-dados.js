@@ -3,6 +3,15 @@ const LSK=DEMO?"meudinheiro-demo":"meudinheiro2";
 try{const j=JSON.parse(localStorage.getItem(LSK)||"null");if(j){for(const k of["cfg","l","d","i","f"])if(j[k])S[k]=j[k]}}catch(e){}
 if(DEMO){$("#demo").style.display="block";if(!S.cfg)Object.assign(S,demoDados());modo="local";$("#sync").textContent="Modo demonstração";}
 render();
+/* instalar como programa no computador (app do Claude) */
+
+function iconeApp(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,"#1240e0");g.addColorStop(1,"#4b7bff");x.fillStyle=g;x.beginPath();x.roundRect(8,8,240,240,56);x.fill();
+  x.fillStyle="#fff";x.beginPath();x.roundRect(48,74,160,108,18);x.fill();x.fillStyle="#1240e0";x.fillRect(48,100,160,22);x.fillStyle="#f0a020";x.beginPath();x.roundRect(66,146,52,16,6);x.fill();
+  return c.toDataURL("image/png")}
+if(!DEMO)(async()=>{try{if(!(window.claude&&window.claude.use))return;DESK=await window.claude.use("desktop");if(!DESK)return;
+  if(DESK.app&&DESK.app.dock)DESK.app.dock.setIcon(iconeApp()).catch(()=>{});
+  DESKST=await DESK.install.state().catch(()=>"unavailable");render()}catch(e){}})();
 if(!DEMO)(async()=>{
   let db=null,user=null;
   try{if(window.claude&&window.claude.use){db=await window.claude.use("db");user=await window.claude.use("user")}}catch(e){}

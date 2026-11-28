@@ -12,3 +12,4 @@ async function apagar(id){const b=bucket(id);const old=b[id];aplicar(id,null);re
 function erroDb(e){$("#sync").textContent=e&&e.code==="quota_exceeded"?"Espaço cheio: apague lançamentos antigos para salvar novos.":"Não consegui salvar agora. Tente de novo em instantes."}
 function toast(msg,fn){$("#tmsg").textContent=msg;undo=fn;$("#tundo").style.display=fn?"":"none";$("#toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("#toast").style.display="none",6000)}
 
+let DESK=null,DESKST="unavailable";
