@@ -190,3 +190,17 @@ test("gasolina segue o mês do salário: abastecer em 29/11 conta na 1ª quinzen
   assert.equal(t.gasPix + t.gasRes, 400);       // dezembro desconta o fixo de 400, com o lançado de 29/11 dentro dele
   assert.equal(T.gasPerguntas().length, 0);
 });
+
+test("gasolina no cartão: abastecer em novembro vai na fatura de dezembro, com o resto como previsto", () => {
+  const T = app("2026-11-29T12:00:00");
+  T.config({ diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 200, forma: "Cartão Itaú", desde: "2026-11-16", skip: {} } });
+  T.S.l = { a: L("a", { desc: "Abastecimento", valor: 180, data: "2026-11-20", forma: "Cartão Itaú", cat: "Gasolina" }) };
+  T.S.f = {};
+  const t = T.tot("2026-12");
+  assert.equal(t.card.itau.nov, 180);           // o abastecimento de 20/11 está na fatura de dezembro
+  assert.equal(t.card.itau.prev, 220);          // e o que falta dos 400 fica previsto dentro dela
+  assert.equal(t.gasRes, 0);                     // não sai do salário de novo
+  assert.equal(T.maeItens("2026-12").find((i) => i.id === "itau").v, 400);
+  T.S.f = { "f_2026-12": { itau: 0, itauTotal: 500 } };
+  assert.equal(T.tot("2026-12").card.itau.prev || 0, 0); // com a fatura real lançada, o previsto some
+});

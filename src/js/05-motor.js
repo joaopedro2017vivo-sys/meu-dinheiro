@@ -20,6 +20,7 @@ function ocorr(ym){
   return out.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0);
 }
 const FAT=ym=>S.f["f_"+ym]||{};
+const fatV=(t,k)=>t.card[k].ant+t.card[k].nov+(t.card[k].prev||0);
 /* ajuda em casa: o valor que você definiu ou, se não definiu, a sugestão (15% do salário líquido, arredondado) */
 function casaSug(ym,h){const c=cfg();h=h||holerite(ym);return Math.round(h.liq*(+c.casaPctSug||15)/100/10)*10}
 function casaMes(ym,h){const c=cfg();const v=+c.casaV||0;if(v)return c.casaTipo==="%"?r2((h||holerite(ym)).recebo*v/100):v;return c.casaAuto===false?0:casaSug(ym,h)}
@@ -35,13 +36,16 @@ function tot(ym){
     if(o.card){t.card[CK(o.l.forma)].nov+=o.valor;if(o.l.fixo||cat==="Gasolina"||cat==="Dívidas")t.cardOutros+=o.valor;else t.cardLivre+=o.valor}else if(o.l.fixo)t.fixos+=o.valor;else{t.pix+=o.valor;if(cat==="Dívidas")t.divPg+=o.valor;else if(cat==="Gasolina")t.gasPix+=o.valor;else t.varPix+=o.valor}
   }
   const ant=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;if(ant)t.porCat["Faturas antigas (já devia)"]=ant;
-  t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+t.card[k].ant+t.card[k].nov,0);
   /* gasolina é um fixo do mês (2 abastecimentos); o que você lança só acompanha, e só o que passar disso pesa a mais */
   t.gas=gasMes(ym);t.gasFixo=GAS().valor*2;t.gasCard=t.oc.filter(o=>o.card&&o.l.cat==="Gasolina"&&o.l.tipo!=="entrada").reduce((s,o)=>s+o.valor,0);
-  t.gasRes=Math.max(0,t.gasFixo-t.gasPix-t.gasCard);t.gasExtra=Math.max(0,t.gasPix+t.gasCard-t.gasFixo);
+  t.gasRes=Math.max(0,t.gasFixo-t.gasPix-t.gasCard);
+  /* abastecendo no cartão, o que falta abastecer fica como "gasolina prevista" dentro da fatura (some quando você lança o total real) */
+  if(gasNoCartao()&&t.gasRes){const k=CK(GAS().forma);if(!+fa[k+"Total"])t.card[k].prev=t.gasRes;t.gasRes=0}t.gasExtra=Math.max(0,t.gasPix+t.gasCard-t.gasFixo);
+  t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+fatV(t,k),0);
+  t.gasPrev=["itau","nubank","outro"].reduce((s,k)=>s+(t.card[k].prev||0),0);if(t.gasPrev)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasPrev;
   if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
   t.casa=casaMes(ym,h);t.casaSugCheia=0;
-  if(casaEhSug()){const pre=h.recebo+t.entExtra-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
+  if(casaEhSug()){const pre=h.recebo+t.entExtra-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-(t.gasPrev||0)-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
   if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
   /* o 13º que cai pouco antes do início do controle (ex.: 1ª parcela em 30/11) entra no primeiro mês controlado */
   const ini=inicioControle();t.ent13Antes=0;
@@ -57,7 +61,7 @@ function plano(ym,semLim){
   const c=cfg(),t=tot(ym);
   t.antigas=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;
   /* sobra depois de tudo que não dá para escolher; compras livres no cartão saem do livre do mês da fatura */
-  const base=t.ent-t.antigas-t.cardOutros-t.fixos-t.casa-t.gasPix-t.gasRes;
+  const base=t.ent-t.antigas-t.cardOutros-(t.gasPrev||0)-t.fixos-t.casa-t.gasPix-t.gasRes;
   /* sugestão: a meta (% do que entra), sem passar da metade do que ainda está livre (não dá para guardar o que já gastou) */
   const usado=t.varPix+t.cardLivre;
   const guardarSug=Math.max(0,Math.min(t.ent*c.pctG/100,(base-usado)*c.pctMax/100));

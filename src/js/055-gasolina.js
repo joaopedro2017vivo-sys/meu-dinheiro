@@ -7,7 +7,9 @@ const qKey=(ym,q)=>ym+"-q"+q;
 /* quinzenas do mês do salário: do dia do salário até 14 dias depois, e o resto até a véspera do próximo salário.
    No primeiro mês do controle, a 1ª quinzena também pega o que foi abastecido antes dele começar. */
 const somaDias=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
-function qRange(ym,q){const ini=diaSalDe(ym),fim=somaDias(diaSalDe(addM(ym,1)),-1),meio=somaDias(ini,14);
+/* no cartão, o mês da gasolina é a fatura: abastecimentos de um fechamento até a véspera do outro */
+const gasNoCartao=()=>CARD(GAS().forma);
+function qRange(ym,q){if(gasNoCartao()){const[a,b]=janelaFatura(ym,CK(GAS().forma)),meio=somaDias(a,14);return q===1?[a,meio]:[somaDias(meio,1),b]}const ini=diaSalDe(ym),fim=somaDias(diaSalDe(addM(ym,1)),-1),meio=somaDias(ini,14);
   if(q===1)return[ym===inicioControle()?diaSalDe(addM(ym,-1)):ini,meio];return[somaDias(meio,1),fim]}
 const ehGas=l=>l&&l.tipo!=="entrada"&&l.cat==="Gasolina"&&!l.fixo;
 function abastecimentos(ym,q){const[a,b]=qRange(ym,q);return Object.values(S.l).filter(l=>ehGas(l)&&l.data>=a&&l.data<=b).sort((x,y)=>x.data<y.data?-1:1)}
@@ -22,7 +24,7 @@ function gasMes(ym){
 /* quinzenas que já acabaram (ou acabam hoje) sem abastecimento lançado: o app pergunta */
 function gasPerguntas(){
   const g=GAS();if(!g.valor)return[];const hj=hoje(),cur=mesAtual(),out=[],i0=inicioControle();
-  for(const ym of[addM(cur,-1),cur])for(const q of[1,2]){if(i0&&ym<i0)continue;const[ini,fim]=qRange(ym,q);const iniEf=q===1?diaSalDe(ym):ini;if(iniEf<g.desde||fim>hj)continue;
+  for(const ym of gasNoCartao()?[cur,addM(cur,1)]:[addM(cur,-1),cur])for(const q of[1,2]){if(i0&&ym<i0)continue;const[ini,fim]=qRange(ym,q);const iniEf=q===1&&!gasNoCartao()?diaSalDe(ym):ini;if(iniEf<g.desde||fim>hj)continue;
     if(g.skip[qKey(ym,q)]||abastecimentos(ym,q).length)continue;out.push({ym,q,ini,fim})}
   return out;
 }
