@@ -10,7 +10,7 @@ function periodoVale(ymFim){const v=+cfg().valeDia||24,i=addM(ymFim,-1);const a=
 function avos13(y){const a=cfg().admissao||"";if(!a)return 12;const ay=+a.slice(0,4),am=+a.slice(5,7),ad=+a.slice(8,10);if(ay<y)return 12;if(ay>y)return 0;
   const primeiro=dim(a.slice(0,7))-ad+1>=15?1:0;return Math.max(0,12-am)+primeiro}
 function holerite(ym){
-  const c=cfg(),aj=(c.mesAj||{})[ym]||{};const key=ym+JSON.stringify([c.sal,c.vt,c.va,c.dep,c.treze,c.descVT,c.admissao,c.valeDia,aj]);if(MEMO[key])return MEMO[key];
+  const c=cfg(),aj=(c.mesAj||{})[ym]||{};const ajD=(c.mesAj||{})[ym.endsWith("-11")?addM(ym,1):ym]||{};const key=ym+JSON.stringify([c.sal,c.vt,c.va,c.dep,c.treze,c.descVT,c.admissao,c.valeDia,aj,ajD]);if(MEMO[key])return MEMO[key];
   const B=+aj.sal||+c.sal||0;const[y,m]=ym.split("-").map(Number);const nd=dim(ym);
   let wk=0,dom=0;for(let d=1;d<=nd;d++){const w=new Date(y,m-1,d).getDay();if(w===0)dom++;else if(w<6)wk++}
   const fm=FER.filter(f=>f.startsWith(ym));const fSS=fm.filter(f=>new Date(f+"T12:00").getDay()!==0).length;const fSX=fm.filter(f=>{const w=new Date(f+"T12:00").getDay();return w>0&&w<6}).length;
@@ -20,8 +20,10 @@ function holerite(ym){
   const dias=Math.max(0,wk-fSX-(+aj.faltas||0));
   /* auxílio transporte é retroativo (paga os dias úteis do mês anterior); alimentação é do próprio mês */
   const pVT=periodoVale(addM(ym,-1)),pVA=periodoVale(ym);
-  const diasVT=Math.max(0,diasUteisEntre(...pVT)-(+aj.faltasVT||0)),diasVA=Math.max(0,diasUteisEntre(...pVA)-(+aj.faltas||0));const vt=diasVT*(+c.vt||0),va=diasVA*(+c.va||0);const dvt=c.descVT?Math.min(r2(B*.06),vt):0;
-  let t13=0;const av=avos13(y),B13=r2(B*av/12);if(c.treze&&B13>0){if(m===11)t13=r2(B13/2);else if(m===12){const x=inss(B13);t13=r2(B13-r2(B13/2)-x-irrf(B13,x,+c.dep||0))}}
+  const diasVT=Math.max(0,diasUteisEntre(...pVT)-(+aj.faltasVT||0)),diasVA=Math.max(0,diasUteisEntre(...pVA)-(+aj.faltas||0));const vt=+aj.vtReal>0?+aj.vtReal:diasVT*(+c.vt||0),va=+aj.vaReal>0?+aj.vaReal:diasVA*(+c.va||0);const dvt=c.descVT?Math.min(r2(B*.06),vt):0;
+  let t13=0;const av=avos13(y),B13=r2(B*av/12);/* 1ª parcela real (como caiu na conta) fica guardada no ajuste de dezembro */
+  const prim=+ajD.t13a>0?+ajD.t13a:r2(B13/2);
+  if(c.treze&&B13>0){if(m===11)t13=prim;else if(m===12){const x=inss(B13);t13=+aj.t13b>0?+aj.t13b:r2(B13-prim-x-irrf(B13,x,+c.dep||0))}}
   const h={B,av,B13,he,dsr,N,ins,ir,dias,diasVT,diasVA,pVT,pVA,vt,va,dvt,t13,liq:N-ins-ir,recebo:r2(N-ins-ir+vt+va-dvt+t13),heIns:ins-inss(B)};
   return MEMO[key]=h;
 }

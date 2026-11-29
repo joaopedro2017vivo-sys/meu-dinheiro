@@ -12,8 +12,10 @@ function fase(){
 function fluxo(){
   const c=cfg(),hj=hoje();const ev=[];const fd=new Date();fd.setDate(fd.getDate()+35);const fim=fd.getFullYear()+"-"+pad(fd.getMonth()+1)+"-"+pad(fd.getDate());
   for(const ym of[ymOf(hj),addM(ymOf(hj),1),addM(ymOf(hj),2)]){
-    const t=tot(ym);const sd=ym+"-"+pad(Math.min(c.diaSal,dim(ym)));if(t.h.recebo>0&&sd>hj&&sd<=fim)ev.push({d:sd,v:t.h.recebo-t.h.t13,t:"Salário + vales"});
-    if(t.h.t13>0){const m=+ym.slice(5),d13=m===11?ym+"-30":ym+"-20";if(d13>hj&&d13<=fim)ev.push({d:d13,v:t.h.t13,t:m===11?"13º — 1ª parcela":"13º — 2ª parcela"})}
+    const t=tot(ym);const sd=ym+"-"+pad(Math.min(c.diaSal,dim(ym)));const aj=(c.mesAj||{})[ym]||{},ajD=(c.mesAj||{})[ym.endsWith("-11")?addM(ym,1):ym]||{};
+    /* vale ou 13º com valor real lançado já caiu na conta: não conta de novo */
+    if(t.h.recebo>0&&sd>hj&&sd<=fim)ev.push({d:sd,v:t.h.recebo-t.h.t13-(+aj.vaReal>0?t.h.va:0)-(+aj.vtReal>0?t.h.vt:0),t:"Salário + vales"});
+    if(t.h.t13>0){const m=+ym.slice(5),d13=m===11?ym+"-30":ym+"-20";const ja=m===11?+ajD.t13a>0:+aj.t13b>0;if(!ja&&d13>hj&&d13<=fim)ev.push({d:d13,v:t.h.t13,t:m===11?"13º — 1ª parcela":"13º — 2ª parcela"})}
     const pg=MAE().ativo?(MAE().pago[ym]||{}):{};const jaFoi=(id,v)=>pg[id]===true?v:Math.min(v,+pg[id]||0);
     for(const k of["itau","nubank","outro"]){const v=fatV(t,k)-jaFoi(k,fatV(t,k));const d=ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)));if(v>0&&d>hj&&d<=fim)ev.push({d,v:-v,t:"Fatura "+CNOME[k]})}
     if(!gasNoCartao())for(const q of t.gas.q)if(!q.ls.length&&!q.pulou&&q.fim>hj&&q.fim<=fim)ev.push({d:q.fim,v:-GAS().valor,t:"Gasolina (previsto)"});
