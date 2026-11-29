@@ -67,8 +67,11 @@ function plano(ym,semLim){
   /* sugestão: a meta (% do que entra), sem passar da metade do que ainda está livre (não dá para guardar o que já gastou) */
   const usado=t.varPix+t.cardLivre;
   const guardarSug=Math.max(0,Math.min(t.ent*c.pctG/100,(base-usado)*c.pctMax/100));
-  const guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
-  const div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
+  /* valor que você mesmo escolheu para este mês (só dá para mudar depois que o salário cai) */
+  const ov=(c.guardarMes||{})[ym];
+  let guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
+  let div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
+  if(ov){div=totDiv()>0?Math.max(0,+ov.div||0):0;inv=Math.max(0,+ov.inv||0);guardar=r2(div+inv)}
   const livreTot=Math.max(0,base-guardar);const disp=livreTot-usado;
   const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
@@ -77,7 +80,7 @@ function plano(ym,semLim){
     if(cat==="Gasolina"&&GAS().valor){lim[cat]={v:GAS().valor*2,auto:true};continue}
     const h=hist(ym,cat);lim[cat]={v:Math.max(fx,h?Math.round(h*.9):0),auto:true};
   }
-  return{t,base,guardar,guardarSug,div,inv,livreTot,usado,disp,dias,porDia:dias?Math.max(0,disp)/dias:0,lim};
+  return{t,base,guardar,guardarSug,ov:!!ov,div,inv,livreTot,usado,disp,dias,porDia:dias?Math.max(0,disp)/dias:0,lim};
 }
 function hist(ym,cat){let s=0,n=0;for(let k=1;k<=3;k++){const t=tot(addM(ym,-k));const v=t.porCat[cat]||0;if(t.oc.length){s+=v;n++}}return n?s/n:0}
 

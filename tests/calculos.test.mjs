@@ -230,3 +230,15 @@ test("com a fatura total real, abastecer no cartão não muda a fatura nem o liv
   assert.equal(t2.card.itau.ant + t2.card.itau.nov, 2090);
   assert.equal(Math.round(p2.disp * 100), Math.round(p1.disp * 100));
 });
+
+test("separar escolhido para o mês: gastar à toa cai 1 por 1", () => {
+  const T = app("2026-12-06T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, gas: { valor: 0 }, guardarMes: { "2026-12": { div: 300, inv: 500 } } });
+  T.S.l = {}; T.S.f = {}; T.S.d = { x: { id: "x", banco: "X", saldo: 1000, ordem: 1 } };
+  const p1 = T.plano("2026-12");
+  assert.equal(p1.guardar, 800);
+  T.S.l.a = L("a", { desc: "Lanche", valor: 100, data: "2026-12-06", forma: "Pix", cat: "Lanche / Restaurante" });
+  const p2 = T.plano("2026-12");
+  assert.equal(p2.guardar, 800);
+  assert.equal(Math.round((p1.disp - p2.disp) * 100), 10000);
+});
