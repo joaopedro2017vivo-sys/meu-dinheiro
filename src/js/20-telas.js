@@ -16,7 +16,7 @@ V.inicio=()=>{
     <div class="acts"><a href="#lancar"><svg class="i"><use href="#i-plus"/></svg>Lançar gasto</a><button data-act="gasRapido"><svg class="i"><use href="#i-fuel"/></svg>Abasteci ${R(GAS().valor||200)}</button><a href="#ajustes" class="ghost">Atualizar saldo</a></div></section>
     <section class="p"><div class="lbl">Hoje com o seu dinheiro</div><div class="do ${cs[0]==="r"?"neg":cs[0]==="g"?"pos":cs[0]==="a"?"warn":""}">${esc(cs[1])}</div><p class="note" style="margin:0">${cs[2]}</p>
       <h3>Avisos</h3>${alertHTML(alertas())||'<div class="alert g"><b>Tudo em ordem</b>Nenhum alerta.</div>'}</section></div>
-  ${maeBox()}${passoAPasso(pl)}
+  ${contaDoMes()}${maeBox()}${passoAPasso(pl)}
   <div class="grid" style="margin-bottom:14px">${orcamento(pl)}${cartaoBox()}</div>
   <section class="p" style="margin-bottom:14px"><div class="row"><h2 style="margin:0">Mapa de ${nomeM(mes)}</h2><span class="note">para onde vai cada real que entra</span></div>${mapa(pl)}</section>
   <div class="grid">
@@ -58,6 +58,15 @@ function fecharMes(){
   <div class="row"><span>Separou (dívidas + reserva)</span><b class="num">${R(pl.guardar)}</b></div>
   <div class="row"><span>${pl.disp<0?"Passou do livre":"Sobrou do à toa"}</span><b class="num ${pl.disp<0?"neg":""}">${R(Math.abs(pl.disp))}</b></div>
   <div class="btns">${sobra>0.004?`<button class="btn g" data-act="fecharRes" data-ym="${ym}" data-v="${sobra}">Mandar ${R(sobra)} para a reserva</button>`:""}<button class="btn s" data-act="fecharSem" data-ym="${ym}">${sobra>0.004?"Fechar sem mandar":"Fechar o mês"}</button></div></section>`;
+}
+/* dinheiro na conta: o que ainda entra e sai até o fim do mês do salário, com o saldo a cada passo */
+function contaDoMes(){
+  const cur=mesAtual();if(mes!==cur)return"";const fim=somaDias(diaSalDe(addM(cur,1)),-1),c=cfg();
+  const ev=fluxo().ev.filter(e=>e.d<=fim);if(!ev.length)return"";let s=+c.saldoConta||0;
+  const rows=ev.map(e=>{s=r2(s+e.v);const j=/2ª parcela/.test(e.t)&&c.t13SegProx!==false;return`<tr><td class="num">${dBR(e.d).slice(0,5)}</td><td>${esc(e.t.replace("Fatura Cartão ","Passar para "+(MAE().ativo?MAE().quem:"pagar")+": fatura "))}${j?' <span class="note">(guardar para janeiro)</span>':""}</td><td class="r num ${e.v<0?"neg":""}">${e.v<0?"− ":"+ "}${R(Math.abs(e.v))}</td><td class="r num"><b>${R(s)}</b></td></tr>`}).join("");
+  return`<section class="p" style="margin-bottom:14px"><div class="row"><h2>Na sua conta até ${dBR(fim).slice(0,5)}</h2><span class="note">começa com ${R(+c.saldoConta||0)} (saldo informado)</span></div>
+  <table class="stack"><thead><tr><th>Dia</th><th>O quê</th><th class="r">Valor</th><th class="r">Fica na conta</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="note" style="margin:6px 0 0">Cartões pagos por ${MAE().ativo?MAE().quem:"você"} no dia do salário. Faltou algo ou já pagou? Ajuste no "Passar para ${MAE().ativo?MAE().quem:"..."}" ou em Atualizar saldo.</p></section>`;
 }
 function ondeEstou(){
   const cur=mesAtual(),hj=hoje(),c=cfg(),ini=diaSalDe(mes),fimD=new Date(diaSalDe(addM(mes,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
