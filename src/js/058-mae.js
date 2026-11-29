@@ -6,4 +6,4 @@ const MAE=()=>{const m=cfg().mae||{};const nome=m.nome||"Mãe";return{ativo:!!m.
 function maeItens(ym){const t=tot(ym),c=cfg();const it=[];
   if(t.casa)it.push({id:"casa",n:"Ajuda em casa",v:t.casa,d:ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))});
   for(const k of["itau","nubank","outro"]){const v=t.card[k].ant+t.card[k].nov;if(v>0)it.push({id:k,n:"Fatura "+CNOME[k].replace("Cartão ",""),v,d:venceEm(ym,k)})}
-  const pg=MAE().pago[ym]||{};for(const i of it)i.ok=!!pg[i.id];return it}
+  const pg=MAE().pago[ym]||{};for(const i of it){const p=pg[i.id];i.pago=p===true?i.v:Math.min(i.v,+p||0);i.falta=r2(i.v-i.pago);i.ok=i.falta<=0.005}return it}

@@ -164,3 +164,13 @@ test("passar para a mãe: casa + faturas do mês", () => {
   assert.equal(it.find((i) => i.id === "casa").ok, true);
   assert.equal(it.find((i) => i.id === "itau").ok, false);
 });
+
+test("passar para a mãe: pagamento parcial mostra quanto falta", () => {
+  const T = app("2026-11-28T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaV: 400, mae: { ativo: true, nome: "Mãe", pago: { "2027-01": { itau: 200 } } }, gas: { valor: 0 } });
+  T.S.l = {}; T.S.f = { "f_2027-01": { itau: 500 } };
+  const i = T.maeItens("2027-01").find((x) => x.id === "itau");
+  assert.equal(i.pago, 200);
+  assert.equal(i.falta, 300);
+  assert.equal(i.ok, false);
+});
