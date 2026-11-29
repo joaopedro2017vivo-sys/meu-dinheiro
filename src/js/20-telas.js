@@ -54,7 +54,7 @@ function linhaDoTempo(ym){
   const pl=plano(ym),t=pl.t,c=cfg(),G=GAS(),ev=[];const ini=diaSalDe(ym),fimD=new Date(diaSalDe(addM(ym,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());const noCiclo=d=>d<ini?ini:d>fim?fim:d;
   const h=t.h;ev.push({d:ini,v:h.liq,t:"Salário",x:"cai na conta"});
-  if(h.vt+h.va-h.dvt>0)ev.push({d:ini,v:h.vt+h.va-h.dvt,t:"Vales",x:`${h.dias} dias úteis`});
+  if(h.vt+h.va-h.dvt>0)ev.push({d:ini,v:h.vt+h.va-h.dvt,t:"Vales",x:`transporte: ${h.diasVT} dias de ${MESES[+h.mVT.slice(5)-1].toLowerCase()} · alimentação: ${h.dias} dias de ${MESES[+ym.slice(5)-1].toLowerCase()}`});
   if(t.ent13Antes){const p=addM(ym,-1);ev.push({d:ini,v:t.ent13Antes,t:"13º — 1ª parcela",x:`cai até ${dim(p)}/${p.slice(5)} e fica na conta para as contas de ${MESES[+ym.slice(5)-1].toLowerCase()}`})}
   if(h.t13){const m=+ym.slice(5);ev.push({d:m===11?ym+"-30":ym+"-20",v:h.t13,t:m===11?"13º — 1ª parcela":"13º — 2ª parcela",x:m===11?"até 30/11":"até 20/12"})}
   for(const o of t.oc)if(o.l.tipo==="entrada")ev.push({d:noCiclo(o.data),v:o.valor,t:o.l.desc,x:"entrada extra"});
@@ -273,7 +273,7 @@ V.salario=()=>{
   const h=holerite(mes),aj=(cfg().mesAj||{})[mes]||{};const L=(n,v,b,neg)=>`<div class="row" style="margin:7px 0;${b?"font-weight:600;border-top:1px solid var(--line);padding-top:6px":""}"><span>${n}</span><span class="num ${neg&&v>0?"neg":""}">${neg&&v>0?"− ":""}${R(v)}</span></div>`;
   return`<div class="grid"><section class="p"><h2>Holerite de ${nomeM(mes)}</h2><p class="note">Calculado sozinho com as tabelas de 2026 (INSS e IR com isenção até R$ 5 mil).</p>
    ${L("Salário bruto",h.B)}${h.he?L("Horas extras",h.he):""}${h.dsr?L("DSR sobre as horas extras",h.dsr):""}${L("INSS",h.ins,0,1)}${L("Imposto de Renda",h.ir,0,1)}${L("Salário líquido",h.liq,1)}
-   ${L(`Auxílio transporte (${h.dias} dias)`,h.vt)}${L(`Auxílio alimentação (${h.dias} dias)`,h.va)}${h.dvt?L("Desconto do VT (6%)",h.dvt,0,1):""}${h.t13?L((+mes.slice(5)===11?"13º — 1ª parcela":"13º — 2ª parcela (já sem INSS/IR)")+(h.av<12?` · ${h.av}/12 de ${R(h.B)} = ${R(h.B13)}`:""),h.t13):""}
+   ${L(`Auxílio transporte (${h.diasVT} dias úteis de ${MESES[+h.mVT.slice(5)-1].toLowerCase()}, retroativo)`,h.vt)}${L(`Auxílio alimentação (${h.dias} dias úteis de ${MESES[+mes.slice(5)-1].toLowerCase()})`,h.va)}${h.dvt?L("Desconto do VT (6%)",h.dvt,0,1):""}${h.t13?L((+mes.slice(5)===11?"13º — 1ª parcela":"13º — 2ª parcela (já sem INSS/IR)")+(h.av<12?` · ${h.av}/12 de ${R(h.B)} = ${R(h.B13)}`:""),h.t13):""}
    ${L("Recebo no mês",h.recebo,1)}${h.heIns>0?`<p class="note">INSS a mais por causa das horas extras: ${R(h.heIns)}.</p>`:""}</section>
    <section class="p w"><h2>Ajustes deste mês</h2><p class="note">Só preencha se tiver: horas extras, faltas ou um salário diferente neste mês. Dinheiro extra (freela, venda) você lança em "+ Lançar" como entrada.</p>
    <form id="fS"><div class="f2"><div><label for="s1">Horas extras 50% (horas)</label><input id="s1" inputmode="decimal" value="${esc(aj.he50||"")}"></div><div><label for="s2">Horas extras 100% (domingo/feriado)</label><input id="s2" inputmode="decimal" value="${esc(aj.he100||"")}"></div>
