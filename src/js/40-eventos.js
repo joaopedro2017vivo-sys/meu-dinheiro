@@ -73,7 +73,7 @@ document.addEventListener("submit",async e=>{
   if(f.id==="fA"){const c=cfg();const lim={},tipoCat={};CATS.forEach((k,i)=>{const n=num(v("lm"+i));if(n>0)lim[k]=n;tipoCat[k]=v("tc"+i)});
     const p=[num(v("p1")),num(v("p2")),num(v("p3"))];if(p.some(x=>x<0||x>100)){$("#aMsg").textContent="As porcentagens precisam ficar entre 0 e 100.";return}
     const sc=num(v("a5"));
-    await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
+    await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),admissao:v("a2f")||"",treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
       fech:{itau:num(v("c1")),nubank:num(v("c3")),outro:num(v("c5"))},venc:{itau:num(v("c2")),nubank:num(v("c4")),outro:num(v("c6"))},
       gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},inicio:v("ic")||"",mae:{...(c.mae||{}),ativo:v("m1")==="Sim",nome:v("m2").trim()||"Mãe"},casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
       rendaDesejada:num(v("a6")),taxaReal:num(v("a7"))||0.5,retirada:num(v("a8"))||0.4,custoVida:num(v("a9")),lim,tipoCat});toast("Ajustes salvos.");return}

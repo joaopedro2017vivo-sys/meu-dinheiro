@@ -204,3 +204,14 @@ test("gasolina no cartão: abastecer em novembro vai na fatura de dezembro, com 
   T.S.f = { "f_2026-12": { itau: 0, itauTotal: 500 } };
   assert.equal(T.tot("2026-12").card.itau.prev || 0, 0); // com a fatura real lançada, o previsto some
 });
+
+test("13º proporcional no ano da admissão (5 de março = 10/12)", () => {
+  const T = app("2026-11-29T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: true, admissao: "2026-03-05", gas: { valor: 0 } });
+  assert.equal(T.holerite("2026-11").t13, 1250);          // 3000 × 10/12 = 2500, metade em novembro
+  const d = T.holerite("2026-12");
+  assert.equal(d.B13, 2500);
+  assert.ok(d.t13 > 1000 && d.t13 < 1250);                 // 2ª parcela = 1250 − INSS do 13º
+  T.config({ sal: 3000, vt: 0, va: 0, treze: true, admissao: "2026-03-20", gas: { valor: 0 } });
+  assert.equal(T.holerite("2026-11").t13, 1125);          // março com só 12 dias não conta: 9/12
+});
