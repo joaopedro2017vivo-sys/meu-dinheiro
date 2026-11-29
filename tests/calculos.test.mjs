@@ -37,11 +37,12 @@ test("holerite: vales pelos dias úteis e 13º em novembro e dezembro", () => {
   const T = app();
   T.config({ sal: 3000, vt: 12, va: 30, gas: { valor: 0 } });
   const nov = T.holerite("2026-11"), dez = T.holerite("2026-12");
-  assert.equal(nov.dias, 19);           // 21 dias úteis − Finados (seg) − Consciência Negra (sex)
+  assert.equal(dez.diasVT, 19);         // transporte de 24/10 a 23/11 (sem Finados e Consciência Negra)
+  assert.equal(dez.diasVA, 22);         // alimentação de 24/11 a 23/12
   perto(nov.t13, 1500);                // 1ª parcela: metade do salário
-  perto(nov.recebo, 3000 - 248.6 + 21 * 12 + 19 * 30 + 1500); // transporte: 21 dias de outubro (retroativo)
+  perto(nov.recebo, 3000 - 248.6 + nov.diasVT * 12 + 19 * 30 + 1500); // alimentação de 24/10 a 23/11: 19 dias
   perto(dez.t13, 1500 - 248.6);        // 2ª parcela: metade − INSS do 13º
-  perto(dez.recebo, 3000 - 248.6 + 19 * 12 + 22 * 30 + 1251.4); // transporte: 19 dias de novembro; alimentação: 22 de dezembro
+  perto(dez.recebo, 3000 - 248.6 + 19 * 12 + 22 * 30 + 1251.4); // transporte 19 dias, alimentação 22 dias
   assert.equal(T.holerite("2027-01").t13, 0);
 });
 
