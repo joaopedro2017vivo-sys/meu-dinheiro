@@ -36,7 +36,10 @@ function tot(ym){
   }
   const ant=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;if(ant)t.porCat["Faturas antigas (já devia)"]=ant;
   t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+t.card[k].ant+t.card[k].nov,0);
-  t.gas=gasMes(ym);t.gasRes=t.gas.reserva;if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
+  /* gasolina é um fixo do mês (2 abastecimentos); o que você lança só acompanha, e só o que passar disso pesa a mais */
+  t.gas=gasMes(ym);t.gasFixo=GAS().valor*2;t.gasCard=t.oc.filter(o=>o.card&&o.l.cat==="Gasolina"&&o.l.tipo!=="entrada").reduce((s,o)=>s+o.valor,0);
+  t.gasRes=Math.max(0,t.gasFixo-t.gasPix-t.gasCard);t.gasExtra=Math.max(0,t.gasPix+t.gasCard-t.gasFixo);
+  if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
   t.casa=casaMes(ym,h);t.casaSugCheia=0;
   if(casaEhSug()){const pre=h.recebo+t.entExtra-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
   if(t.casa)t.porCat["Ajuda em casa"]=t.casa;

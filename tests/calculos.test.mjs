@@ -82,10 +82,15 @@ test("gasolina: reserva o previsto até lançar e avisa quando passa", () => {
   assert.deepEqual([...T.gasPerguntas().map((p) => p.q)], [1]);   // 1ª quinzena acabou sem lançamento
   T.S.l = { a: L("a", { desc: "Posto", valor: 320, data: "2026-12-10", forma: "Pix", cat: "Gasolina" }) };
   g = T.gasMes("2026-12");
-  assert.equal(g.reserva, 200);
   assert.equal(g.lancado, 320);
-  assert.equal(g.q[0].extra, 120);
   assert.equal(T.gasPerguntas().length, 0);
+  const t = T.tot("2026-12");                    // fixo de 400: lançou 320, ainda reserva 80
+  assert.equal(t.gasRes, 80);
+  assert.equal(t.gasExtra, 0);
+  T.S.l.b = L("b", { desc: "Posto", valor: 200, data: "2026-12-22", forma: "Pix", cat: "Gasolina" });
+  const t2 = T.tot("2026-12");                   // 520 lançados: 120 a mais que o fixo
+  assert.equal(t2.gasRes, 0);
+  assert.equal(t2.gasExtra, 120);
 });
 
 test("dívidas são pagas na ordem da fila", () => {
@@ -173,4 +178,15 @@ test("passar para a mãe: pagamento parcial mostra quanto falta", () => {
   assert.equal(i.pago, 200);
   assert.equal(i.falta, 300);
   assert.equal(i.ok, false);
+});
+
+test("gasolina segue o mês do salário: abastecer em 29/11 conta na 1ª quinzena de dezembro", () => {
+  const T = app("2026-11-29T12:00:00");
+  T.config({ diaSal: 5, inicio: "2026-12", gas: { valor: 200, forma: "Pix", desde: "2026-11-16", skip: {} } });
+  T.S.l = { a: L("a", { desc: "Abastecimento", valor: 200, data: "2026-11-29", forma: "Pix", cat: "Gasolina" }) };
+  const g = T.gasMes("2026-12");
+  assert.equal(g.q[0].ls.length, 1);
+  const t = T.tot("2026-12");
+  assert.equal(t.gasPix + t.gasRes, 400);       // dezembro desconta o fixo de 400, com o lançado de 29/11 dentro dele
+  assert.equal(T.gasPerguntas().length, 0);
 });

@@ -61,8 +61,7 @@ function linhaDoTempo(ym){
   for(const k of["itau","nubank","outro"]){const ct=t.card[k],v=ct.ant+ct.nov;if(v<=0)continue;const[a,b]=janelaFatura(ym,k);
     ev.push({d:noCiclo(ym+"-"+pad(Math.min(+c.venc[k]||10,dim(ym)))),v:-v,t:(MAE().ativo?`Passar para ${MAE().quem}: fatura `:"Pagar fatura ")+CNOME[k].replace("Cartão ",""),x:`fecha ${dBR(fechaEm(ym,k)).slice(0,5)} · compras de ${dBR(a).slice(0,5)} a ${dBR(b).slice(0,5)}: ${R(ct.nov)}${ct.ant?` + ${R(ct.ant)} que já devia`:""}`})}
   for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat!=="Gasolina"&&(o.l.fixo||AGEND(o.l.forma)))ev.push({d:noCiclo(o.data),v:-o.valor,t:o.l.desc,x:o.l.fixo?"fixo":"Pix agendado"});
-  for(const o of t.oc)if(o.l.tipo!=="entrada"&&!o.card&&o.l.cat==="Gasolina"&&!o.l.fixo)ev.push({d:noCiclo(o.l.data),v:-o.valor,t:"Gasolina",x:`abasteceu em ${dBR(o.l.data).slice(0,5)}`});
-  if(G.valor)for(const q of t.gas.q){if(q.ls.length||q.pulou)continue;ev.push({d:noCiclo(q.fim),v:-G.valor,t:`Gasolina ${q.q}ª quinzena`,x:"previsto"})}
+  {const gv=t.gasPix+t.gasRes;if(gv>0)ev.push({d:ini,v:-gv,t:"Gasolina do mês (fixo)",x:`${R(t.gasFixo)} = 2 × ${R(G.valor)}${t.gasCard?` · ${R(t.gasCard)} foi no cartão e está na fatura`:""}${t.gasExtra?` · <span class="warn">+ ${R(t.gasExtra)} a mais</span>`:""}`})}
   /* guardar só depois da última entrada do mês (ex.: 13º no dia 20), para não faltar antes */
   const ultEnt=ev.filter(e=>e.v>0).reduce((m,e)=>e.d>m?e.d:m,ini);const dG=new Date(ultEnt+"T12:00");dG.setDate(dG.getDate()+1);const diaG=noCiclo(dG.getFullYear()+"-"+pad(dG.getMonth()+1)+"-"+pad(dG.getDate()));
   if(t.varPix>0)ev.push({d:noCiclo(hoje()),v:-t.varPix,t:"Já gastou no Pix / débito",x:"gastos do dia a dia lançados"});
@@ -121,18 +120,17 @@ function mapa(pl){
   ${pl.base<0?`<div class="alert r"><b>Não cabe tudo: faltam ${R(-pl.base)}</b>O que entrou (${R(E)}) não cobre as contas deste mês.</div>`:estouro>0?`<div class="alert r"><b>Passou do livre em ${R(estouro)}</b>Pix, débito e cartão juntos já passaram do que estava livre.</div>`:""}`;
 }
 function gasResumo(ym){
-  const g=gasMes(ym),G=GAS();const ico={ok:"✔",pendente:"?",agora:"…",futura:"",pulou:"–"};
-  const card=q=>`<div class="q ${q.st==="ok"?"ok":q.st==="pendente"?"pend":""}"><div class="lbl">${q.q}ª quinzena</div><div class="num" style="font-size:18px">${q.ls.length?R(q.v):q.pulou?"não abasteceu":R(G.valor)+" previsto"}</div><div class="note">${q.ls.length?q.ls.length+" abastecimento"+(q.ls.length>1?"s":"")+(q.extra?` · <span class="neg">+${R(q.extra)}</span>`:""):q.st==="pendente"?"não lançado":q.st==="agora"?"quinzena atual":q.pulou?"marcado":"ainda vai"} ${ico[q.st]}</div></div>`;
-  const dif=g.lancado-g.previsto,fech=g.q.every(q=>q.ls.length||q.pulou);
-  const ant=gasMes(addM(ym,-1)).lancado;
-  const fora=tot(ym).oc.filter(o=>!o.card&&o.l.cat==="Gasolina"&&!o.l.fixo&&ymOf(o.l.data)!==ym);
-  return`<div class="gas">${g.q.map(card).join("")}</div>${fora.map(o=>`<div class="row note" style="margin-top:6px"><span>+ abasteceu em ${dBR(o.l.data).slice(0,5)} (conta neste mês)</span><span class="num">${R(o.valor)}</span></div>`).join("")}
-  <div class="row" style="margin-top:6px"><span>Abasteceu no mês</span><span class="num">${R(g.lancado)} <span class="note">/ ${R(g.previsto)}</span></span></div>
-  ${dif>0.004?`<div class="alert a"><b>Você abasteceu ${R(dif)} a mais que o previsto</b>Previsto: ${R(G.valor)} por quinzena.${ant?` No mês anterior foram ${R(ant)}.`:""}</div>`:fech&&dif<-0.004?`<div class="alert g"><b>Gastou ${R(-dif)} a menos que o previsto</b>Esse dinheiro volta para o livre do mês.</div>`:""}`;
+  const t=tot(ym),g=t.gas,G=GAS(),lanc=t.gasPix+t.gasCard;
+  const card=q=>`<div class="q ${q.ls.length?"ok":q.st==="pendente"?"pend":""}"><div class="lbl">${q.q}ª quinzena · ${dBR(q.q===1?diaSalDe(ym):q.ini).slice(0,5)} a ${dBR(q.fim).slice(0,5)}</div><div class="num" style="font-size:17px">${q.ls.length?R(q.v):q.pulou?"não abasteceu":"—"}</div><div class="note">${q.ls.length?q.ls.length+" abastecimento"+(q.ls.length>1?"s":"")+" ✔":q.st==="pendente"?"não lançado":q.st==="agora"?"quinzena atual":q.pulou?"marcado":"ainda vai"}</div></div>`;
+  return`<div class="row" style="margin:2px 0 8px"><span><b>${R(t.gasFixo)} por mês</b> <span class="note">já descontado como fixo (2 × ${R(G.valor)})</span></span></div>
+  <div class="gas">${g.q.map(card).join("")}</div>
+  <div class="row" style="margin-top:6px"><span>Abasteceu no mês</span><span class="num">${R(lanc)} <span class="note">/ ${R(t.gasFixo)}</span></span></div>
+  <div class="bar" style="margin-top:6px"><i style="width:${t.gasFixo?Math.min(100,lanc/t.gasFixo*100):0}%;background:${t.gasExtra?"var(--red)":"var(--m-gas)"}"></i></div>
+  ${t.gasExtra>.004?`<div class="alert a"><b>${R(t.gasExtra)} a mais que o fixo</b>Esse valor sai do seu livre do mês.</div>`:`<p class="note" style="margin:6px 0 0">Lançar o abastecimento só serve para acompanhar: o valor já está descontado. Só o que passar de ${R(t.gasFixo)} pesa a mais.</p>`}`;
 }
 function gasPergunta(p,n){
   const G=GAS();return`<section class="p ask" style="margin-bottom:14px"><div class="lbl">Gasolina${n>1?` · ${n} quinzenas sem lançamento`:""}</div><h2 style="margin:4px 0 6px">Você abasteceu na ${qNome(p.ym,p.q)}?</h2>
-  <p class="note" style="margin:0 0 10px">Não achei abastecimento lançado entre ${dBR(p.ini)} e ${dBR(p.fim)}. Posso lançar os ${R(G.valor)} de sempre?</p>
+  <p class="note" style="margin:0 0 10px">Não achei abastecimento lançado entre ${dBR(p.ini)} e ${dBR(p.fim)}. Posso lançar os ${R(G.valor)} de sempre? (O valor já está descontado como fixo; lançar só registra.)</p>
   <div class="btns" style="margin-top:0"><button class="btn g" data-act="gasSim" data-ym="${p.ym}" data-q="${p.q}">Sim, lançar ${R(G.valor)}</button><button class="btn s" data-act="gasOutro" data-ym="${p.ym}" data-q="${p.q}">Foi outro valor</button><button class="btn s" data-act="gasNao" data-ym="${p.ym}" data-q="${p.q}">Não abasteci</button></div>
   <div id="gasBox"></div></section>`;
 }
@@ -141,7 +139,7 @@ V.gasolina=()=>{
   return`<div class="grid"><section class="p"><h2>Abasteci</h2><form id="fG"><div class="f3"><div><label for="gv">Valor (R$)</label><input id="gv" inputmode="decimal" value="${br(G.valor||200)}"></div><div><label for="gf">Pagou com</label><select id="gf">${FORMAS.map(f=>`<option ${G.forma===f?"selected":""}>${f}</option>`).join("")}</select></div><div><label for="gd">Data</label><input id="gd" type="date" value="${hoje()}"></div></div>
    <label for="gp">Posto (opcional)</label><input id="gp" placeholder="Ex.: Shell da GO-116">
    <div class="btns"><button class="btn">Lançar abastecimento</button></div></form>
-   <p class="note">Previsto: ${R(G.valor)} por quinzena. Se uma quinzena terminar sem lançamento, o app pergunta na tela inicial. Mude o valor em Ajustes.</p>
+   <p class="note">A gasolina já é descontada como fixo: ${R(G.valor*2)} por mês (2 × ${R(G.valor)}). Lançar aqui serve para acompanhar; só o que passar disso pesa a mais. Mude o valor em Ajustes.</p>
    ${gasPerguntas().map(p=>gasPergunta(p,1)).join("")}</section>
    <section class="p"><h2>${nomeM(mes)}</h2>${gasResumo(mes)}
    <h3>Histórico</h3>${ms.map(ym=>{const g=gasMes(ym);return`<div class="row" style="margin:6px 0"><span>${nomeM(ym)}</span><span class="num ${g.lancado>g.previsto+.004?"neg":""}">${R(g.lancado)} <span class="note">/ ${R(g.previsto)}</span></span></div>`}).join("")}
@@ -209,7 +207,7 @@ V.cartoes=()=>{
 
 V.plano=()=>{
   const pl=plano(mes),t=pl.t,c=cfg();
-  const linhas=[["Entra no mês (salário líquido + vales + extras)",t.ent,0],["Faturas: o que já devia + fixos no cartão",-(t.antigas+t.cardOutros),0],["Fixos",-t.fixos,0],["Gasolina (abastecido + previsto)",-(t.gasPix+t.gasRes),0],[`Ajuda em casa${casaEhSug()?" (sugestão)":""}`,-t.casa,0],["Sobra depois das contas e da casa",pl.base,1],[+c.guardarFixo>0?"Guardar (valor que você definiu)":`Guardar (sugestão: ${c.pctG}% do que entra, no máx. ${c.pctMax}% do que ainda está livre)`,-pl.guardar,0],["   → dívidas atrasadas",pl.div,2],["   → reserva / investir",pl.inv,2],["Livre para gastar no mês",pl.livreTot,1],["Já gastou no cartão (fatura deste mês)",-t.cardLivre,0],["Já gastou no Pix / débito",-t.varPix,0],["Ainda pode gastar",pl.disp,1]];
+  const linhas=[["Entra no mês (salário líquido + vales + extras)",t.ent,0],["Faturas: o que já devia + fixos no cartão",-(t.antigas+t.cardOutros),0],["Fixos",-t.fixos,0],[`Gasolina (fixo ${R(t.gasFixo)}${t.gasExtra?` + ${R(t.gasExtra)} a mais`:""})`,-(t.gasPix+t.gasRes),0],[`Ajuda em casa${casaEhSug()?" (sugestão)":""}`,-t.casa,0],["Sobra depois das contas e da casa",pl.base,1],[+c.guardarFixo>0?"Guardar (valor que você definiu)":`Guardar (sugestão: ${c.pctG}% do que entra, no máx. ${c.pctMax}% do que ainda está livre)`,-pl.guardar,0],["   → dívidas atrasadas",pl.div,2],["   → reserva / investir",pl.inv,2],["Livre para gastar no mês",pl.livreTot,1],["Já gastou no cartão (fatura deste mês)",-t.cardLivre,0],["Já gastou no Pix / débito",-t.varPix,0],["Ainda pode gastar",pl.disp,1]];
   return`<div class="grid"><section class="p"><h2>Plano de ${nomeM(mes)}</h2>${linhas.map(([n,v,b])=>`<div class="row" style="margin:7px 0;${b===1?"font-weight:600;border-top:1px solid var(--line);padding-top:6px":""}${b===2?"font-size:14px;color:var(--mut)":""}"><span>${n}</span><span class="num ${v<0&&b===1?"neg":""}">${b===2?R(v):(v<0?"− ":"")+R(Math.abs(v))}</span></div>`).join("")}
    ${pl.dias?`<div class="alert ${pl.disp<0?"r":"g"}"><b>Pode gastar ${R(pl.porDia)} por dia</b>${R(Math.max(0,pl.disp))} ainda livres ÷ ${pl.dias} dias.</div>`:""}
    <p class="note">Compras no cartão contam no livre do mês da fatura em que caem.</p>
@@ -297,7 +295,7 @@ V.ajustes=()=>{
   const c=cfg();const f=(id,l,v,ex="")=>`<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" value="${esc(br(v??""))}" ${ex}></div>`;
   const sel=(id,l,v)=>`<div><label for="${id}">${l}</label><select id="${id}"><option ${v?"selected":""}>Sim</option><option ${!v?"selected":""}>Não</option></select></div>`;
   return`<div class="grid"><section class="p"><h2>Salário</h2><form id="fA"><div class="f2">${f("a1","Salário bruto (R$)",c.sal)}${f("a3","Dia que o salário cai",c.diaSal)}${f("a2","Auxílio transporte por dia (R$)",c.vt)}${f("a2b","Auxílio alimentação por dia (R$)",c.va)}${f("a2c","Dependentes no IR",c.dep)}${sel("a2d","Recebe 13º?",c.treze)}${sel("a2e","Empresa desconta 6% do VT?",c.descVT)}</div>
-   <h3>Gasolina</h3><div class="f3">${f("g1","Abastecimento por quinzena (R$)",GAS().valor||"")}<div><label for="g2">Costuma pagar com</label><select id="g2">${FORMAS.map(x=>`<option ${GAS().forma===x?"selected":""}>${x}</option>`).join("")}</select></div></div><p class="note">Vazio ou zero = desliga. Com valor, o plano reserva esse valor em cada quinzena até você lançar o abastecimento, e o fixo de gasolina deixa de contar.</p>
+   <h3>Gasolina</h3><div class="f3">${f("g1","Abastecimento por quinzena (R$)",GAS().valor||"")}<div><label for="g2">Costuma pagar com</label><select id="g2">${FORMAS.map(x=>`<option ${GAS().forma===x?"selected":""}>${x}</option>`).join("")}</select></div></div><p class="note">Vazio ou zero = desliga. Com valor, o app desconta 2 × esse valor por mês como fixo. Os abastecimentos lançados só acompanham; o que passar disso pesa a mais.</p>
    <h3>Quem paga os cartões</h3><div class="f2"><div><label for="m1">Passo o dinheiro das faturas e da casa para alguém pagar?</label><select id="m1"><option ${MAE().ativo?"selected":""}>Sim</option><option ${!MAE().ativo?"selected":""}>Não</option></select></div><div><label for="m2">Nome</label><input id="m2" value="${esc(MAE().nome)}"></div></div>
    <h3>Ajuda em casa</h3><div class="f3">${f("h1","Valor",c.casaV||"")}<div><label for="h2">Como</label><select id="h2"><option value="R$" ${c.casaTipo!=="%"?"selected":""}>R$ fixo por mês</option><option value="%" ${c.casaTipo==="%"?"selected":""}>% do que recebo</option></select></div>${f("h3","Dia que entrega",c.casaDia)}</div>${f("h4","Sugestão automática (% do salário líquido)",c.casaPctSug)}<p class="note">Valor vazio = o app sugere (hoje ${R(casaSug(mes))}). Não precisa lançar no extrato: sai sozinho todo mês.</p>
    <h3>Início do controle</h3><div class="f2"><div><label for="ic">Começar a partir do salário de</label><input id="ic" type="month" value="${esc(c.inicio||"")}"></div></div><p class="note">Os meses antes disso ficam de fora. O app abre nesse mês até ele terminar.</p>

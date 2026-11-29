@@ -4,7 +4,11 @@
    Se tem, conta o que foi lançado (e avisa quando passou do previsto). */
 const GAS=()=>{const g=cfg().gas||{};return{valor:+g.valor||0,forma:g.forma||"Pix",desde:g.desde||"2026-11-16",skip:g.skip||{}}};
 const qKey=(ym,q)=>ym+"-q"+q;
-function qRange(ym,q){return q===1?[ym+"-01",ym+"-15"]:[ym+"-16",ym+"-"+pad(dim(ym))]}
+/* quinzenas do mês do salário: do dia do salário até 14 dias depois, e o resto até a véspera do próximo salário.
+   No primeiro mês do controle, a 1ª quinzena também pega o que foi abastecido antes dele começar. */
+const somaDias=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
+function qRange(ym,q){const ini=diaSalDe(ym),fim=somaDias(diaSalDe(addM(ym,1)),-1),meio=somaDias(ini,14);
+  if(q===1)return[ym===inicioControle()?diaSalDe(addM(ym,-1)):ini,meio];return[somaDias(meio,1),fim]}
 const ehGas=l=>l&&l.tipo!=="entrada"&&l.cat==="Gasolina"&&!l.fixo;
 function abastecimentos(ym,q){const[a,b]=qRange(ym,q);return Object.values(S.l).filter(l=>ehGas(l)&&l.data>=a&&l.data<=b).sort((x,y)=>x.data<y.data?-1:1)}
 function gasMes(ym){
@@ -17,8 +21,8 @@ function gasMes(ym){
 }
 /* quinzenas que já acabaram (ou acabam hoje) sem abastecimento lançado: o app pergunta */
 function gasPerguntas(){
-  const g=GAS();if(!g.valor)return[];const hj=hoje(),cur=ymOf(hj),out=[];
-  for(const ym of[addM(cur,-1),cur])for(const q of[1,2]){const[ini,fim]=qRange(ym,q);if(ini<g.desde||fim>hj)continue;
+  const g=GAS();if(!g.valor)return[];const hj=hoje(),cur=mesAtual(),out=[],i0=inicioControle();
+  for(const ym of[addM(cur,-1),cur])for(const q of[1,2]){if(i0&&ym<i0)continue;const[ini,fim]=qRange(ym,q);const iniEf=q===1?diaSalDe(ym):ini;if(iniEf<g.desde||fim>hj)continue;
     if(g.skip[qKey(ym,q)]||abastecimentos(ym,q).length)continue;out.push({ym,q,ini,fim})}
   return out;
 }
