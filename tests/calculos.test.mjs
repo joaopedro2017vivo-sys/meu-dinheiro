@@ -150,8 +150,23 @@ test("a 1ª parcela do 13º (30/11) entra no primeiro mês controlado, dezembro"
   T.S.l = {}; T.S.f = {};
   const dez = T.tot("2026-12"), nov = T.tot("2026-11");
   perto(dez.ent13Antes, 1500);
-  perto(dez.ent, T.holerite("2026-12").recebo + 1500);
+  const h12 = T.holerite("2026-12");
+  perto(dez.ent, h12.recebo - h12.t13 + 1500);            // a 2ª parcela (20/12) fica para janeiro
   perto(nov.ent, T.holerite("2026-11").recebo - 1500);   // não conta duas vezes
+  perto(T.tot("2027-01").ent13Dez, h12.t13);
+});
+
+test("mês que passou do à toa desconta do à toa do mês seguinte; o separar não muda", () => {
+  const T = app("2026-12-06T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, diaSal: 5, inicio: "2026-12", casaAuto: false, gas: { valor: 0 } });
+  T.S.f = {}; T.S.d = {};
+  T.S.l = { a: L("a", { desc: "Compra", valor: 4000, data: "2026-12-06", forma: "Pix", cat: "Outros" }) };
+  const dez = T.plano("2026-12"), jan = T.plano("2027-01");
+  assert.ok(dez.disp < 0);
+  assert.equal(jan.t.faltouAnt, Math.round(-dez.disp * 100) / 100);
+  const semCarry = T.plano("2027-01", true, true);
+  assert.equal(jan.guardar, semCarry.guardar);
+  perto(jan.livreTot, semCarry.livreTot + dez.disp);
 });
 
 test("gasto lançado antes do início do controle conta no primeiro mês (dezembro)", () => {

@@ -43,15 +43,19 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 entra (salário líquido + vales + extras)
 − faturas de cartão − fixos − gasolina − ajuda em casa
 = sobra depois das contas
-  guardar = o menor entre 20% do que entra e 50% da sobra
+  separar = o menor entre 20% do que entra e 50% da sobra
             (enquanto houver dívida, 75% disso vai para ela)
-  livre   = sobra − guardar
+  livre   = sobra − separar − o que passou do à toa no mês anterior
 pode gastar hoje = (livre − o que já gastou no Pix/débito) ÷ dias que faltam
 ```
 
 Todas as porcentagens mudam em Ajustes.
 
 **Fatura do cartão:** compra feita no dia do fechamento ou depois entra na fatura do mês seguinte; antes, na do mês.
+
+**Aperto sai do à toa:** o valor de separar não muda com os gastos; se faltar, sai do à toa, e o que passar vai para o à toa do mês seguinte.
+
+**13º:** a 1ª parcela entra no mês do salário de dezembro; a 2ª (20/12) chega depois das contas e fica para janeiro (dá para mudar em Ajustes).
 
 **Mês do salário:** o mês vai do dia do salário até a véspera do próximo; o salário do dia 5 paga as faturas do que foi gasto antes.
 

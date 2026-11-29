@@ -46,33 +46,41 @@ function tot(ym){
   t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+fatV(t,k),0);
   t.gasPrev=["itau","nubank","outro"].reduce((s,k)=>s+(t.card[k].prev||0),0);if(t.gasPrev)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasPrev;
   if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
-  t.casa=casaMes(ym,h);t.casaSugCheia=0;
-  if(casaEhSug()){const pre=h.recebo+t.entExtra-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-(t.gasPrev||0)-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
-  if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
   /* o 13º que cai pouco antes do início do controle (ex.: 1ª parcela em 30/11) entra no primeiro mês controlado */
   const ini=inicioControle();t.ent13Antes=0;
   if(ini&&ym===ini){const hp=holerite(addM(ym,-1));if(hp.t13>0)t.ent13Antes=hp.t13}
   const h13fora=ini&&addM(ym,1)===ini?h.t13:0;
-  t.ent=h.recebo-h13fora+t.entExtra+t.ent13Antes;t.gasto=t.cartoes+t.fixos+t.casa+t.pix+t.gasRes;t.saldo=t.ent-t.gasto-t.inv;
+  /* 2ª parcela do 13º (20/12) chega depois das contas de dezembro: fica para janeiro */
+  const segProx=cfg().t13SegProx!==false;t.t13ParaJan=0;t.ent13Dez=0;
+  if(segProx&&+ym.slice(5)===12&&h.t13>0)t.t13ParaJan=h.t13;
+  if(segProx&&+ym.slice(5)===1&&(!ini||addM(ym,-1)>=ini)){const hd=holerite(addM(ym,-1));if(hd.t13>0)t.ent13Dez=hd.t13}
+  t.ent=h.recebo-h13fora-t.t13ParaJan+t.entExtra+t.ent13Antes+t.ent13Dez;
+  t.casa=casaMes(ym,h);t.casaSugCheia=0;
+  if(casaEhSug()){const pre=t.ent-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-(t.gasPrev||0)-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
+  if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
+  t.gasto=t.cartoes+t.fixos+t.casa+t.pix+t.gasRes;t.saldo=t.ent-t.gasto-t.inv;
   for(const o of ocorr(addM(ym,1)))if(o.card&&mesConta(o.l)===addM(ym,1)&&ymOf(o.l.data)===ym)t.novasCartao+=o.valor;
   return t;
 }
 const divAbertas=()=>Object.values(S.d).filter(d=>d&&!d.pago&&+d.saldo>0).sort((a,b)=>(a.ordem||99)-(b.ordem||99)||(+b.juros||0)-(+a.juros||0));
 const totDiv=()=>divAbertas().reduce((s,d)=>s+(+d.saldo||0),0);
-function plano(ym,semLim){
+function plano(ym,semLim,semCarry){
   const c=cfg(),t=tot(ym);
+  /* se o mês anterior (já controlado) passou do livre, a diferença sai deste mês */
+  t.faltouAnt=0;{const ant=addM(ym,-1),i0=inicioControle();if(!semCarry&&i0&&ant>=i0){const pa=plano(ant,true,true);if(pa.disp<-0.004)t.faltouAnt=r2(-pa.disp)}}
   t.antigas=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;
   /* sobra depois de tudo que não dá para escolher; compras livres no cartão saem do livre do mês da fatura */
   const base=t.ent-t.antigas-t.cardOutros-(t.gasPrev||0)-t.fixos-t.casa-t.gasPix-t.gasRes;
   /* sugestão: a meta (% do que entra), sem passar da metade do que ainda está livre (não dá para guardar o que já gastou) */
   const usado=t.varPix+t.cardLivre;
-  const guardarSug=Math.max(0,Math.min(t.ent*c.pctG/100,(base-usado)*c.pctMax/100));
+  /* guardar não depende do que você gasta: aperto sai sempre do à toa */
+  const guardarSug=Math.max(0,Math.min(t.ent*c.pctG/100,base*c.pctMax/100));
   /* valor que você mesmo escolheu para este mês (só dá para mudar depois que o salário cai) */
   const ov=(c.guardarMes||{})[ym];
   let guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
   let div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
   if(ov){div=totDiv()>0?Math.max(0,+ov.div||0):0;inv=Math.max(0,+ov.inv||0);guardar=r2(div+inv)}
-  const livreTot=Math.max(0,base-guardar);const disp=livreTot-usado;
+  const livreTot=base-guardar-t.faltouAnt;const disp=livreTot-usado;
   const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
