@@ -5,8 +5,10 @@ V.inicio=()=>{
   const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=mesAtual();const cs=conselho();
   const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":mes===cur&&antesDoInicio()?`Livre para gastar de ${dBR(diaSalDe(mes)).slice(0,5)} em diante`:"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
     <div class="note">${pl.dias?`<b style="color:#fff">${R(pl.porDia)} por dia</b> · `:""}de ${R(pl.livreTot)} livres; já usou ${R(pl.usado)}${pl.disp<0?` · <b style="color:#ffd0d0">passou ${R(-pl.disp)}</b>`:""}</div>
-    <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>`;
-  const top=Object.entries(t.porCat).sort((a,b)=>b[1]-a[1]).slice(0,7);const perg=gasPerguntas();
+    <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>
+    ${mes>=cur&&pl.guardar>0.004?(()=>{let quem="";try{const cr=cronograma(),m=cr.meses.find(x=>x.ym===mes);if(m){const it=m.pg.map((v,i)=>[cr.ds[i].d.banco,v]).filter(x=>x[1]>0.004);if(it.length)it[it.length-1][1]=r2(pl.div-it.slice(0,-1).reduce((s,x)=>s+x[1],0));quem=it.map(([n,v])=>`${esc(n)} ${R(v)}`).join(", ")}}catch(e){}
+      return`<div class="sep"><div class="lbl" style="color:#dfe8ff">Separar quando o salário cair</div><div class="row" style="margin-top:4px"><span>Para as dívidas${quem?` <span class="note" style="color:#dfe8ff">(${quem})</span>`:""}</span><b class="num">${R(pl.div)}</b></div><div class="row"><span>Para a reserva / investir</span><b class="num">${R(pl.inv)}</b></div><div class="row" style="border-top:1px solid rgba(255,255,255,.25);padding-top:4px;margin-top:4px"><span>Total para separar</span><b class="num">${R(pl.guardar)}</b></div><div class="note" style="color:#dfe8ff;margin-top:4px">O valor grande lá em cima já é o que sobra para gastar, depois de separar isso.</div></div>`})():""}`;
+  const top=Object.entries(t.porCat).filter(([k])=>k!=="Gasolina").sort((a,b)=>b[1]-a[1]).slice(0,6);if(GAS().valor||t.porCat.Gasolina)top.unshift(["Gasolina",(t.gasPix||0)+(t.gasCard||0)]);const perg=gasPerguntas();
   return`${ondeEstou()}${perg.length?gasPergunta(perg[0],perg.length):""}
   <div class="hero"><section class="p blue">${topo}
     <div class="chips"><div class="chip"><div class="lbl">Pix / débito</div><div class="num">${R(t.varPix)}</div></div><div class="chip"><div class="lbl">Cartão (fatura ${curtoM(mes)})</div><div class="num">${R(t.cardLivre)}</div></div><div class="chip"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div></div></div>
@@ -110,9 +112,9 @@ function cartaoBox(){
 }
 /* o mapa do mês: uma régua com tudo que sai do que entrou */
 function mapa(pl){
-  const t=pl.t,E=Math.max(0,t.ent);const gasolina=t.gasPix+t.gasRes;
+  const t=pl.t,E=Math.max(0,t.ent);const gasolina=t.gasPix+t.gasRes+t.gasCard+(t.gasPrev||0);
   const pixU=Math.min(t.varPix,Math.max(0,pl.livreTot-t.cardLivre)),cardU=Math.min(t.cardLivre,pl.livreTot),resto=Math.max(0,pl.disp),estouro=Math.max(0,-pl.disp);
-  const seg=[["Ajuda em casa",t.casa,"--m-casa"],["Faturas (já devia + fixos no cartão)",t.antigas+t.cardOutros,"--m-cont"],["Fixos",t.fixos,"--m-fixo"],["Gasolina",gasolina,"--m-gas"],["Guardar: dívidas",pl.div,"--m-div"],["Guardar: reserva / investir",pl.inv,"--m-res"],["Livre: cartão",cardU,"--nu"],["Livre: Pix / débito",pixU,"--m-uso"],["Livre: ainda tem",resto,"--m-livre"]].filter(x=>x[1]>0.004);
+  const seg=[["Ajuda em casa",t.casa,"--m-casa"],["Faturas (já devia + fixos no cartão)",t.antigas+t.cardOutros-t.gasCard,"--m-cont"],["Fixos",t.fixos,"--m-fixo"],["Gasolina",gasolina,"--m-gas"],["Guardar: dívidas",pl.div,"--m-div"],["Guardar: reserva / investir",pl.inv,"--m-res"],["Livre: cartão",cardU,"--nu"],["Livre: Pix / débito",pixU,"--m-uso"],["Livre: ainda tem",resto,"--m-livre"]].filter(x=>x[1]>0.004);
   const soma=seg.reduce((s,x)=>s+x[1],0);const falta=Math.max(0,soma+estouro-E);const tot_=Math.max(E,soma)||1;
   return`<div class="map" role="img" aria-label="Mapa do mês">${seg.map(([n,v,c])=>`<i title="${esc(n)}: ${R(v)}" style="width:${v/tot_*100}%;background:var(${c})"></i>`).join("")}</div>
   <div class="leg">${seg.map(([n,v,c])=>`<div><b style="background:var(${c})"></b><span>${esc(n)}</span><span class="num">${R(v)}</span><span class="note">${E?Math.round(v/E*100):0}%</span></div>`).join("")}</div>

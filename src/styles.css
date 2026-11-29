@@ -136,3 +136,4 @@ td input{min-height:36px;padding:6px 8px;text-align:right;max-width:120px}
 .scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}.f2,.f3{grid-template-columns:minmax(0,1fr)}.mrow{grid-template-columns:4.2em minmax(0,1fr) 6.8em}.chips{grid-template-columns:repeat(3,minmax(0,1fr))}.chip .num{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){.bar i,.map i{transition:width .4s ease}}
+.sep{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.12)}.sep .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
