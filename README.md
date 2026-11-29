@@ -18,10 +18,12 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 |---|---|
 | **Pode gastar hoje** | O que sobra do mês, já sem contas, ajuda em casa e o que você decidiu guardar, dividido pelos dias que faltam. |
 | **Mapa do mês** | Uma régua só, mostrando para onde vai cada real que entra: casa, faturas, fixos, gasolina, dívidas, reserva e o livre. |
-| **Holerite automático** | Salário líquido com INSS progressivo e IR de 2026 (isenção até R$ 5 mil), vales pelos dias úteis do mês (com feriados), 13º em novembro e dezembro, horas extras com DSR e faltas. |
+| **Holerite automático** | Salário líquido com INSS progressivo e IR de 2026 (isenção até R$ 5 mil), vales pelos dias úteis do período (transporte retroativo, alimentação do período atual, com feriados), 13º proporcional à admissão em novembro e dezembro, horas extras com DSR e faltas. Valor real que caiu na conta substitui a conta do app. |
 | **Faturas pelo fechamento** | Cada compra no cartão cai na fatura certa pelo dia de fechamento; compra parcelada é lançada uma vez só. |
-| **Gasolina por quinzena** | Botão "Abasteci". Se a quinzena acabar sem lançamento, o app pergunta se pode lançar; se você abastecer mais que o previsto, ele avisa. |
-| **Ajuda em casa** | Valor fixo ou % do que recebe, separado antes de tudo. |
+| **Gasolina** | Valor fixo por mês. No cartão, o que falta abastecer fica como "gasolina prevista" dentro da fatura. Botão "Abasteci", outro valor, mudar valor e desfazer; se a quinzena acabar sem lançamento, o app pergunta. |
+| **Ajuda em casa e quem paga** | Valor fixo ou % do que recebe. Se outra pessoa paga os cartões, o app mostra quanto passar para ela, com pagamento parcial. |
+| **Fatura total real** | Lance o valor que o banco mostra: a fatura fica fixa e as compras lançadas depois só se encaixam nela. |
+| **Quanto separar** | Dívidas e reserva aparecem no Início. Depois que o salário cai, dá para mudar o valor do mês. |
 | **Dívidas** | Fila de pagamento e cronograma mês a mês, usando o que dá para separar em cada mês. |
 | **Investir** | Olha os próximos 35 dias (salário, faturas, Pix agendados) e diz se dá para aplicar, se precisa resgatar ou se é melhor não mexer, e em qual fase você está: quitar dívidas, montar reserva ou longo prazo. |
 | **Próximos meses** | Sobra prevista nos próximos 12 meses com parcelas, fixos e agendados. |
@@ -49,7 +51,9 @@ Todas as porcentagens mudam em Ajustes.
 
 **Fatura do cartão:** compra feita no dia do fechamento ou depois entra na fatura do mês seguinte; antes, na do mês.
 
-**Gasolina:** o plano reserva o valor previsto em cada quinzena (dias 1–15 e 16–fim) até você lançar o abastecimento. Lançou mais que o previsto? O app avisa quanto passou.
+**Mês do salário:** o mês vai do dia do salário até a véspera do próximo; o salário do dia 5 paga as faturas do que foi gasto antes.
+
+**Gasolina:** um valor fixo por mês (2 abastecimentos). No cartão, os abastecimentos entre um fechamento e outro vão na fatura, e o que ainda falta fica previsto dentro dela. Só o que passar do fixo pesa a mais.
 
 As regras estão cobertas por testes em [`tests/calculos.test.mjs`](tests/calculos.test.mjs).
 
