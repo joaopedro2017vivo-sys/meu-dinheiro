@@ -1,7 +1,7 @@
 /* ---------- estado ---------- */
 const S={cfg:null,l:{},d:{},i:{},f:{}};
 let col=null,modo="carregando",mes=ymOf(hoje()),undo=null,editId=null,tipoL="gasto";
-const DEF={sal:0,vt:0,va:0,diaSal:5,dep:0,treze:true,descVT:false,fech:{itau:5,nubank:8,outro:5},venc:{itau:12,nubank:15,outro:12},gas:{valor:200,forma:"Pix",desde:"2026-11-16",skip:{}},inicio:"",patches:[],casaV:0,casaAuto:true,casaPctSug:15,guardarFixo:0,casaTipo:"R$",casaDia:5,pctG:20,pctMax:50,pctDiv:75,colchao:300,pagDiv:0,rendaDesejada:3000,taxaReal:0.5,retirada:0.4,custoVida:0,saldoConta:0,saldoContaEm:"",lim:{},tipoCat:{},mesAj:{}};
+const DEF={sal:0,vt:0,va:0,diaSal:5,dep:0,treze:true,descVT:false,fech:{itau:5,nubank:8,outro:5},venc:{itau:12,nubank:15,outro:12},gas:{valor:200,forma:"Pix",desde:"2026-11-16",skip:{}},inicio:"",patches:[],mae:{ativo:false,nome:"Mãe",pago:{}},casaV:0,casaAuto:true,casaPctSug:15,guardarFixo:0,casaTipo:"R$",casaDia:5,pctG:20,pctMax:50,pctDiv:75,colchao:300,pagDiv:0,rendaDesejada:3000,taxaReal:0.5,retirada:0.4,custoVida:0,saldoConta:0,saldoContaEm:"",lim:{},tipoCat:{},mesAj:{}};
 const cfg=()=>{const c=Object.assign({},DEF,S.cfg||{});c.fech=Object.assign({},DEF.fech,c.fech);c.venc=Object.assign({},DEF.venc,c.venc);return c};
 /* o "mês" do app acompanha o salário: se ele cai dia 5, o mês vai do dia 5 ao dia 4 do mês seguinte */
 const ciclo=d=>{const s=+cfg().diaSal||1;return s>1&&+d.slice(8,10)<s?addM(ymOf(d),-1):ymOf(d)};

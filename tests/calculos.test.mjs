@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
-const NUCLEO = ["01", "02", "03", "04", "05", "055", "06", "07", "08"];
+const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "07", "08"];
 const arquivos = readdirSync(new URL("../src/js/", import.meta.url)).filter((f) => NUCLEO.includes(f.split("-")[0])).sort();
 const codigo = arquivos.map((f) => readFileSync(new URL("../src/js/" + f, import.meta.url), "utf8")).join("\n");
 
@@ -13,7 +13,7 @@ function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
   const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -153,4 +153,14 @@ test("gasto lançado antes do início do controle conta no primeiro mês (dezemb
   T.config({ diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 0 } });
   assert.equal(T.mesConta({ tipo: "gasto", forma: "Pix", data: "2026-11-28", parc: 1 }), "2026-12");
   assert.equal(T.mesConta({ tipo: "gasto", forma: "Cartão Itaú", data: "2026-11-03", parc: 1 }), "2026-11");   // fatura de novembro continua em novembro
+});
+
+test("passar para a mãe: casa + faturas do mês", () => {
+  const T = app("2026-11-28T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, casaV: 400, mae: { ativo: true, nome: "Mãe", pago: { "2027-01": { casa: true } } }, gas: { valor: 0 } });
+  T.S.l = {}; T.S.f = { "f_2027-01": { itau: 500, nubank: 300 } };
+  const it = T.maeItens("2027-01");
+  assert.equal(it.reduce((s, i) => s + i.v, 0), 1200);
+  assert.equal(it.find((i) => i.id === "casa").ok, true);
+  assert.equal(it.find((i) => i.id === "itau").ok, false);
 });

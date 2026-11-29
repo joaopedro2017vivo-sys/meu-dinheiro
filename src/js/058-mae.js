@@ -1,0 +1,9 @@
+/* ---------- faturas: datas, e o dinheiro que vai para a mãe pagar ---------- */
+const fechaEm=(ym,k)=>ym+"-"+pad(Math.min(+cfg().fech[k]||1,dim(ym)));
+const venceEm=(ym,k)=>ym+"-"+pad(Math.min(+cfg().venc[k]||10,dim(ym)));
+/* dinheiro que vai para a mãe pagar: ajuda em casa + faturas dos cartões */
+const MAE=()=>{const m=cfg().mae||{};const nome=m.nome||"Mãe";return{ativo:!!m.ativo,nome,quem:/^m[ãa]e$/i.test(nome)?"sua mãe":nome,pago:m.pago||{}}};
+function maeItens(ym){const t=tot(ym),c=cfg();const it=[];
+  if(t.casa)it.push({id:"casa",n:"Ajuda em casa",v:t.casa,d:ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))});
+  for(const k of["itau","nubank","outro"]){const v=t.card[k].ant+t.card[k].nov;if(v>0)it.push({id:k,n:"Fatura "+CNOME[k].replace("Cartão ",""),v,d:venceEm(ym,k)})}
+  const pg=MAE().pago[ym]||{};for(const i of it)i.ok=!!pg[i.id];return it}

@@ -14,6 +14,7 @@ document.addEventListener("click",async e=>{
   if(a==="orcSug"){const c=cfg();V.edOrc=null;if(b.dataset.k==="casa")await salvar("cfg",{...c,casaV:0,casaAuto:true});else await salvar("cfg",{...c,guardarFixo:0});toast("Voltou para a sugestão do app.");return}
   if(a==="orcZero"){V.edOrc=null;await salvar("cfg",{...cfg(),casaV:0,casaAuto:false});toast("Certo: sem ajuda em casa.");return}
   if(a==="irHoje"){mes=mesAtual();render();scrollTo(0,0);return}
+  if(a==="maePg"){const c=cfg(),m={...(c.mae||{})},pago={...(m.pago||{})},pm={...(pago[mes]||{})};pm[id]=!pm[id];pago[mes]=pm;await salvar("cfg",{...c,mae:{...m,pago}});toast(pm[id]?"Marcado como passado.":"Desmarcado.");return}
   if(a==="ed"){editId=id;if(location.hash!=="#lancar")location.hash="lancar";render();return}
   if(a==="cancel"){editId=null;location.hash="extrato";return}
   if(a==="delL"){const old=await apagar(id);editId=null;location.hash="extrato";toast("Lançamento excluído",()=>salvar(id,old));return}
@@ -32,6 +33,7 @@ document.addEventListener("click",async e=>{
   if(a==="rest"){try{const o=JSON.parse($("#bkIn").value);if(o.cfg)await salvar("cfg",o.cfg);for(const g of["l","d","i","f"])for(const[k,v]of Object.entries(o[g]||{}))if(/^[ldif]_[\w.\-]+$/.test(k))await salvar(k,v,true);render();$("#bkMsg").textContent="Backup restaurado."}catch(err){$("#bkMsg").textContent="Esse texto não é um backup válido."}return}
 });
 document.addEventListener("input",e=>{
+  if(e.target.id==="ld"){const lm=$("#lMae");if(lm){const M=MAE(),q=e.target.value.toLowerCase(),nm=M.nome.toLowerCase();const hit=M.ativo&&(/\bm[ãa]e\b/.test(q)||(nm.length>2&&q.includes(nm)));lm.style.display=hit?"block":"none";lm.textContent=hit?`Dinheiro para ${M.quem} pagar cartão ou casa não precisa ser lançado: marque "Passei" no quadro da tela inicial. Lance só se for outra coisa.`:""}}
   if(e.target.id==="ld"){const c=autoCat(e.target.value);const sel=$("#lc");if(c&&sel&&[...sel.options].some(o=>o.value===c)){sel.value=c;$("#lca").textContent="(automático)"}}
   if(["lv","lp","ldt"].includes(e.target.id))infoLanc();
   if(e.target.id==="q"){V.q=e.target.value;render()}
@@ -63,7 +65,7 @@ document.addEventListener("submit",async e=>{
     const sc=num(v("a5"));
     await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
       fech:{itau:num(v("c1")),nubank:num(v("c3")),outro:num(v("c5"))},venc:{itau:num(v("c2")),nubank:num(v("c4")),outro:num(v("c6"))},
-      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},inicio:v("ic")||"",casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
+      gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},inicio:v("ic")||"",mae:{...(c.mae||{}),ativo:v("m1")==="Sim",nome:v("m2").trim()||"Mãe"},casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
       rendaDesejada:num(v("a6")),taxaReal:num(v("a7"))||0.5,retirada:num(v("a8"))||0.4,custoVida:num(v("a9")),lim,tipoCat});toast("Ajustes salvos.");return}
   if(f.id==="fD"){const id="d_"+uid();const ordem=Math.max(0,...Object.values(S.d).map(d=>+d?.ordem||0))+1;await salvar(id,{id,banco:v("db").trim(),saldo:num(v("ds")),juros:num(v("dj")),tipo:v("dt").trim(),ordem,pago:false});toast("Dívida cadastrada.");return}
   if(f.id==="fI"){const id="i_"+uid();await salvar(id,{id,nome:v("in").trim(),app:v("ia").trim(),tipo:v("it"),valor:num(v("iv")),pct:num(v("ip"))||0,atualizado:hoje()});toast("Investimento cadastrado.");return}
