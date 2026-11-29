@@ -10,7 +10,7 @@ V.inicio=()=>{
       return`<div class="sep"><div class="lbl" style="color:#dfe8ff">Separar quando o salário cair</div><div class="row" style="margin-top:4px"><span>Para as dívidas${quem?` <span class="note" style="color:#dfe8ff">(${quem})</span>`:""}</span><b class="num">${R(pl.div)}</b></div><div class="row"><span>Para a reserva / investir</span><b class="num">${R(pl.inv)}</b></div><div class="row" style="border-top:1px solid rgba(255,255,255,.25);padding-top:4px;margin-top:4px"><span>Total para separar</span><b class="num">${R(pl.guardar)}</b></div><div class="note" style="color:#dfe8ff;margin-top:4px">${pl.ov?"Valor escolhido por você para este mês. ":""}O valor grande lá em cima já é o que sobra para gastar, depois de separar isso.</div>
       ${hoje()<diaSalDe(mes)?`<button class="lk" disabled style="color:#dfe8ff;opacity:.85;margin-top:6px;cursor:not-allowed">🔒 Mudar quanto separar · libera em ${dBR(diaSalDe(mes)).slice(0,5)}, quando o salário cair</button>`:`<button class="lk" data-act="sepEd" style="color:#fff;margin-top:6px">Mudar quanto separar</button>`}<div id="sepBox"></div></div>`})():""}`;
   const top=Object.entries(t.porCat).filter(([k])=>k!=="Gasolina").sort((a,b)=>b[1]-a[1]).slice(0,6);if(GAS().valor||t.porCat.Gasolina)top.unshift(["Gasolina",(t.gasPix||0)+(t.gasCard||0)]);const perg=gasPerguntas();
-  return`${ondeEstou()}${perg.length?gasPergunta(perg[0],perg.length):""}
+  return`${ondeEstou()}${diaDoSalario()}${fecharMes()}${perg.length?gasPergunta(perg[0],perg.length):""}
   <div class="hero"><section class="p blue">${topo}
     <div class="chips"><div class="chip"><div class="lbl">Pix / débito</div><div class="num">${R(t.varPix)}</div></div><div class="chip"><div class="lbl">Cartão (fatura ${curtoM(mes)})</div><div class="num">${R(t.cardLivre)}</div></div><div class="chip"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div></div></div>
     <div class="acts"><a href="#lancar"><svg class="i"><use href="#i-plus"/></svg>Lançar gasto</a><button data-act="gasRapido"><svg class="i"><use href="#i-fuel"/></svg>Abasteci ${R(GAS().valor||200)}</button><a href="#ajustes" class="ghost">Atualizar saldo</a></div></section>
@@ -34,6 +34,31 @@ V.inicio=()=>{
   </div>`;
 };
 /* em que mês você está e por quê */
+/* dia do salário (e 2 dias depois): o que fazer com o dinheiro que caiu */
+function diaDoSalario(){
+  const cur=mesAtual(),hj=hoje(),d0=diaSalDe(cur);if(mes!==cur||hj<d0||hj>somaDias(d0,2))return"";
+  const pl=plano(cur),M=MAE(),it=M.ativo?maeItens(cur):[],falta=it.reduce((s,i)=>s+i.falta,0);
+  return`<section class="p ask" style="margin-bottom:14px"><div class="lbl">Salário caiu em ${dBR(d0).slice(0,5)}</div><h2 style="margin:4px 0 8px">O que fazer agora</h2>
+  <ol style="margin:0;padding-left:20px;line-height:1.7">${M.ativo?`<li>${falta>0.005?`Passar <b>${R(falta)}</b> para ${M.quem} (${it.filter(i=>!i.ok).map(i=>`${esc(i.n)} ${R(i.falta)}`).join(", ")}).`:`Para ${M.quem}: tudo passado ✔`}</li>`:""}
+  ${pl.div>0.004?`<li>Separar <b>${R(pl.div)}</b> para as dívidas.</li>`:""}${pl.inv>0.004?`<li>Mandar <b>${R(pl.inv)}</b> para a reserva.</li>`:""}
+  <li>O resto, <b>${R(Math.max(0,pl.disp))}</b>, é para gastar à toa até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)}.</li></ol></section>`;
+}
+/* fechar o mês: nos 3 últimos dias do mês, ou nos 10 primeiros do seguinte se ainda não fechou */
+function mesParaFechar(){
+  const cur=mesAtual(),hj=hoje(),ini=inicioControle(),f=cfg().fechados||{};
+  const fimCur=somaDias(diaSalDe(addM(cur,1)),-1);
+  if(hj>=somaDias(fimCur,-2)&&hj>=diaSalDe(cur)&&!f[cur])return cur;
+  const ant=addM(cur,-1);if((!ini||ant>=ini)&&!f[ant]&&hj<=somaDias(diaSalDe(cur),9)&&hj>=diaSalDe(cur))return ant;
+  return"";
+}
+function fecharMes(){
+  const ym=mesParaFechar();if(!ym||mes!==mesAtual())return"";const pl=plano(ym),sobra=r2(Math.max(0,pl.disp));
+  return`<section class="p" style="margin-bottom:14px;border-left:4px solid var(--m-res)"><div class="lbl">Fechar o mês</div><h2 style="margin:4px 0 8px">Como foi ${nomeM(ym).toLowerCase()}</h2>
+  <div class="row"><span>Gastou à toa</span><b class="num">${R(pl.usado)}</b></div>
+  <div class="row"><span>Separou (dívidas + reserva)</span><b class="num">${R(pl.guardar)}</b></div>
+  <div class="row"><span>${pl.disp<0?"Passou do livre":"Sobrou do à toa"}</span><b class="num ${pl.disp<0?"neg":""}">${R(Math.abs(pl.disp))}</b></div>
+  <div class="btns">${sobra>0.004?`<button class="btn g" data-act="fecharRes" data-ym="${ym}" data-v="${sobra}">Mandar ${R(sobra)} para a reserva</button>`:""}<button class="btn s" data-act="fecharSem" data-ym="${ym}">${sobra>0.004?"Fechar sem mandar":"Fechar o mês"}</button></div></section>`;
+}
 function ondeEstou(){
   const cur=mesAtual(),hj=hoje(),c=cfg(),ini=diaSalDe(mes),fimD=new Date(diaSalDe(addM(mes,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());

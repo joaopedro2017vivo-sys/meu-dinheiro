@@ -24,6 +24,8 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 | **Ajuda em casa e quem paga** | Valor fixo ou % do que recebe. Se outra pessoa paga os cartões, o app mostra quanto passar para ela, com pagamento parcial. |
 | **Fatura total real** | Lance o valor que o banco mostra: a fatura fica fixa e as compras lançadas depois só se encaixam nela. |
 | **Quanto separar** | Dívidas e reserva aparecem no Início. Depois que o salário cai, dá para mudar o valor do mês. |
+| **Dia do salário** | No dia em que o salário cai, o Início mostra o passo a passo: quanto passar para quem paga os cartões, quanto separar para dívidas e reserva e quanto fica para gastar. |
+| **Fechar o mês** | Nos últimos dias do mês, um resumo do que gastou, separou e sobrou, com um botão para mandar a sobra para a reserva. |
 | **Dívidas** | Fila de pagamento e cronograma mês a mês, usando o que dá para separar em cada mês. |
 | **Investir** | Olha os próximos 35 dias (salário, faturas, Pix agendados) e diz se dá para aplicar, se precisa resgatar ou se é melhor não mexer, e em qual fase você está: quitar dívidas, montar reserva ou longo prazo. |
 | **Próximos meses** | Sobra prevista nos próximos 12 meses com parcelas, fixos e agendados. |
@@ -60,6 +62,8 @@ As regras estão cobertas por testes em [`tests/calculos.test.mjs`](tests/calcul
 ## Estrutura
 
 ```
+scripts/
+  resumo.mjs        resumo do mês em texto a partir dos dados exportados (usado no lembrete)
 src/
   index.html        esqueleto da página (topo, abas, barra do celular)
   styles.css        visual: cartões, mapa do mês, tema claro e escuro
