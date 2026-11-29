@@ -257,3 +257,13 @@ test("separar escolhido para o mês: gastar à toa cai 1 por 1", () => {
   assert.equal(p2.guardar, 800);
   assert.equal(Math.round((p1.disp - p2.disp) * 100), 10000);
 });
+
+test("gastou além do à toa: sai primeiro da reserva, depois das dívidas", () => {
+  const T = app("2026-12-06T12:00:00");
+  T.config({ sal: 3000, vt: 0, va: 0, treze: false, diaSal: 5, casaAuto: false, gas: { valor: 0 }, guardarMes: { "2026-12": { div: 300, inv: 200 } } });
+  T.S.f = {}; T.S.d = { x: { id: "x", banco: "X", saldo: 5000, ordem: 1 } }; T.S.l = {};
+  const livre = T.plano("2026-12").disp;
+  T.S.l.a = L("a", { desc: "Compra", valor: livre + 250, data: "2026-12-06", forma: "Pix", cat: "Outros" });
+  const p = T.plano("2026-12");
+  perto(p.comeuInv, 200); perto(p.comeuDiv, 50); perto(p.div, 250); perto(p.inv, 0); perto(p.disp, 0);
+});

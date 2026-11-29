@@ -80,7 +80,10 @@ function plano(ym,semLim,semCarry){
   let guardar=+c.guardarFixo>0?Math.max(0,Math.min(+c.guardarFixo,base)):guardarSug;
   let div=totDiv()>0?r2(guardar*c.pctDiv/100):0,inv=guardar-div;
   if(ov){div=totDiv()>0?Math.max(0,+ov.div||0):0;inv=Math.max(0,+ov.inv||0);guardar=r2(div+inv)}
-  const livreTot=base-guardar-t.faltouAnt;const disp=livreTot-usado;
+  let livreTot=base-guardar-t.faltouAnt;let disp=livreTot-usado;
+  /* gastou além do à toa: sai primeiro da reserva, depois do que ia para as dívidas; só o que passar disso vai para o mês seguinte */
+  const guardarPlan=guardar,divPlan=div,invPlan=inv;let comeuInv=0,comeuDiv=0;
+  if(disp<-0.004){const over=-disp;comeuInv=r2(Math.min(inv,over));comeuDiv=r2(Math.min(div,over-comeuInv));inv=r2(inv-comeuInv);div=r2(div-comeuDiv);guardar=r2(div+inv);livreTot=r2(livreTot+comeuInv+comeuDiv);disp=r2(disp+comeuInv+comeuDiv)}
   const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
@@ -88,7 +91,7 @@ function plano(ym,semLim,semCarry){
     if(cat==="Gasolina"&&GAS().valor){lim[cat]={v:GAS().valor*2,auto:true};continue}
     const h=hist(ym,cat);lim[cat]={v:Math.max(fx,h?Math.round(h*.9):0),auto:true};
   }
-  return{t,base,guardar,guardarSug,ov:!!ov,div,inv,livreTot,usado,disp,dias,porDia:dias?Math.max(0,disp)/dias:0,lim};
+  return{t,base,guardar,guardarPlan,divPlan,invPlan,comeuInv,comeuDiv,guardarSug,ov:!!ov,div,inv,livreTot,usado,disp,dias,porDia:dias?Math.max(0,disp)/dias:0,lim};
 }
 function hist(ym,cat){let s=0,n=0;for(let k=1;k<=3;k++){const t=tot(addM(ym,-k));const v=t.porCat[cat]||0;if(t.oc.length){s+=v;n++}}return n?s/n:0}
 
