@@ -7,5 +7,5 @@ const venceEm=(ym,k)=>ym+"-"+pad(Math.min(+cfg().venc[k]||10,dim(ym)));
 const MAE=()=>{const m=cfg().mae||{};const nome=m.nome||"Mãe";return{ativo:!!m.ativo,nome,quem:/^m[ãa]e$/i.test(nome)?"sua mãe":nome,pago:m.pago||{}}};
 function maeItens(ym){const t=tot(ym),c=cfg();const it=[];
   if(t.casa)it.push({id:"casa",n:"Ajuda em casa",v:t.casa,d:ym+"-"+pad(Math.min(+c.casaDia||+c.diaSal||5,dim(ym)))});
-  for(const k of["itau","nubank","outro"]){const v=fatV(t,k);if(v>0)it.push({id:k,n:"Fatura "+CNOME[k].replace("Cartão ",""),v,d:venceEm(ym,k),ant:t.card[k].ant,nov:t.card[k].nov,prev:t.card[k].prev||0,real:+FAT(ym)[k+"Total"]||0})}
+  for(const k of["itau","nubank","outro"]){const v=fatV(t,k);if(v>0)it.push({id:k,n:"Fatura "+CNOME[k].replace("Cartão ",""),v,d:venceEm(ym,k),ant:t.card[k].ant,nov:t.card[k].nov,prev:t.card[k].prev||0,depois:t.card[k].depois||0,real:+FAT(ym)[k+"Total"]||0})}
   const pg=MAE().pago[ym]||{};for(const i of it){const p=pg[i.id];i.pago=p===true?i.v:Math.min(i.v,+p||0);i.falta=r2(i.v-i.pago);i.ok=i.falta<=0.005}return it}

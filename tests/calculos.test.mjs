@@ -267,3 +267,16 @@ test("gastou além do à toa: sai primeiro da reserva, depois das dívidas", () 
   const p = T.plano("2026-12");
   perto(p.comeuInv, 200); perto(p.comeuDiv, 50); perto(p.div, 250); perto(p.inv, 0); perto(p.disp, 0);
 });
+
+test("fatura total real: compra lançada depois soma por cima", () => {
+  const T = app("2026-11-29T12:00:00");
+  T.config({ diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 0 } });
+  T.S.l = { a: L("a", { desc: "Antes", valor: 100, data: "2026-11-20", forma: "Cartão Itaú", cat: "Outros" }) };
+  T.S.f = { "f_2026-12": { itau: 1900, itauTotal: 2000, itauIds: ["a"] } };
+  let t = T.tot("2026-12");
+  assert.equal(t.card.itau.ant + t.card.itau.nov, 2000);
+  T.S.l.b = L("b", { desc: "Depois", valor: 21, data: "2026-11-29", forma: "Cartão Itaú", cat: "Outros" });
+  t = T.tot("2026-12");
+  assert.equal(Math.round((t.card.itau.ant + t.card.itau.nov) * 100), 202100);
+  assert.equal(t.card.itau.depois, 21);
+});

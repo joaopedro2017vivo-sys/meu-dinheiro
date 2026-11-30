@@ -33,10 +33,13 @@ function tot(ym){
     const cat=o.l.cat||"Outros";
     if(cat==="Investimento"){t.inv+=o.valor;continue}
     t.porCat[cat]=(t.porCat[cat]||0)+o.valor;
-    if(o.card){t.card[CK(o.l.forma)].nov+=o.valor;if(o.l.fixo||cat==="Gasolina"||cat==="Dívidas")t.cardOutros+=o.valor;else t.cardLivre+=o.valor}else if(o.l.fixo)t.fixos+=o.valor;else{t.pix+=o.valor;if(cat==="Dívidas")t.divPg+=o.valor;else if(cat==="Gasolina")t.gasPix+=o.valor;else t.varPix+=o.valor}
+    if(o.card){t.card[CK(o.l.forma)].nov+=o.valor;(t.card[CK(o.l.forma)].ids||(t.card[CK(o.l.forma)].ids=[])).push([o.l.id,o.valor]);if(o.l.fixo||cat==="Gasolina"||cat==="Dívidas")t.cardOutros+=o.valor;else t.cardLivre+=o.valor}else if(o.l.fixo)t.fixos+=o.valor;else{t.pix+=o.valor;if(cat==="Dívidas")t.divPg+=o.valor;else if(cat==="Gasolina")t.gasPix+=o.valor;else t.varPix+=o.valor}
   }
   /* fatura total real lançada: o total fica fixo; compras lançadas depois só trocam o "restante" por compra conhecida */
-  for(const k of["itau","nubank","outro"])if(+fa[k+"Total"])t.card[k].ant=r2(Math.max(0,+fa[k+"Total"]-t.card[k].nov));
+  /* fatura total real: vale o total informado; compras lançadas DEPOIS de informar (ainda antes do fechamento) somam por cima */
+  for(const k of["itau","nubank","outro"])if(+fa[k+"Total"]){const ct=t.card[k],inc=fa[k+"Ids"];
+    const depois=Array.isArray(inc)?(ct.ids||[]).filter(([id])=>!inc.includes(id)).reduce((s,x)=>s+x[1],0):0;
+    ct.depois=r2(depois);ct.ant=r2(Math.max(0,+fa[k+"Total"]-(ct.nov-depois)))}
   const ant=t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant;if(ant)t.porCat["Faturas antigas (já devia)"]=ant;
   /* gasolina é um fixo do mês (2 abastecimentos); o que você lança só acompanha, e só o que passar disso pesa a mais */
   t.gas=gasMes(ym);t.gasFixo=GAS().valor*2;t.gasCard=t.oc.filter(o=>o.card&&o.l.cat==="Gasolina"&&o.l.tipo!=="entrada").reduce((s,o)=>s+o.valor,0);
