@@ -1,5 +1,5 @@
 /* ---------- render e rotas ---------- */
-const VIEWS=["inicio","gasolina","mais","lancar","extrato","cartoes","plano","dividas","investir","salario","futuro","ajustes"];
+const VIEWS=["inicio","gasolina","mais","lancar","extrato","cartoes","plano","dividas","investir","salario","futuro","ajustes","ia"];
 const rota=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"inicio"};
 function render(){
   for(const k in MEMO)delete MEMO[k];
