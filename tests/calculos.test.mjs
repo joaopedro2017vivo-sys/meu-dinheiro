@@ -218,7 +218,11 @@ test("gasolina no cartão: abastecer em novembro vai na fatura de dezembro, com 
   assert.equal(t.gasRes, 0);                     // não sai do salário de novo
   assert.equal(T.maeItens("2026-12").find((i) => i.id === "itau").v, 400);
   T.S.f = { "f_2026-12": { itau: 0, itauTotal: 500 } };
-  assert.equal(T.tot("2026-12").card.itau.prev || 0, 0); // com a fatura real lançada, o previsto some
+  assert.equal(T.tot("2026-12").card.itau.prev, 220);    // fatura real lançada, mas ainda dá para abastecer até fechar (05/12)
+  const T2 = app("2026-12-06T12:00:00");
+  T2.config({ diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 200, forma: "Cartão Itaú", desde: "2026-11-16", skip: {} } });
+  T2.S.l = T.S.l; T2.S.f = T.S.f;
+  assert.equal(T2.tot("2026-12").card.itau.prev || 0, 0); // depois que fecha, o previsto some
 });
 
 test("13º proporcional no ano da admissão (5 de março = 10/12)", () => {
@@ -232,17 +236,18 @@ test("13º proporcional no ano da admissão (5 de março = 10/12)", () => {
   assert.equal(T.holerite("2026-11").t13, 1125);          // março com só 12 dias não conta: 9/12
 });
 
-test("com a fatura total real, abastecer no cartão não muda a fatura nem o livre", () => {
+test("com a fatura total real, abastecer até o fechamento só troca o previsto pelo real", () => {
   const T = app("2026-11-29T12:00:00");
   T.config({ sal: 3000, vt: 0, va: 0, treze: false, diaSal: 5, inicio: "2026-12", fech: { itau: 5, nubank: 8, outro: 5 }, gas: { valor: 200, forma: "Cartão Itaú", desde: "2026-11-16", skip: {} } });
-  T.S.f = { "f_2026-12": { itau: 0, itauTotal: 2090 } };
+  T.S.f = { "f_2026-12": { itau: 0, itauTotal: 2090, itauIds: ["a"] } };
   T.S.l = { a: L("a", { desc: "Abastecimento", valor: 200, data: "2026-11-10", forma: "Cartão Itaú", cat: "Gasolina" }) };
   const p1 = T.plano("2026-12"), t1 = T.tot("2026-12");
-  T.S.l.b = L("b", { desc: "Abastecimento", valor: 200, data: "2026-11-29", forma: "Cartão Itaú", cat: "Gasolina" });
+  T.S.l.b = L("b", { desc: "Abastecimento", valor: 200, data: "2026-11-30", forma: "Cartão Itaú", cat: "Gasolina" });
   for (const k in T.MEMO) delete T.MEMO[k];
   const p2 = T.plano("2026-12"), t2 = T.tot("2026-12");
-  assert.equal(t1.card.itau.ant + t1.card.itau.nov, 2090);
-  assert.equal(t2.card.itau.ant + t2.card.itau.nov, 2090);
+  const fat = (t) => t.card.itau.ant + t.card.itau.nov + (t.card.itau.prev || 0);
+  assert.equal(fat(t1), 2290);   // 2090 do banco + 200 previstos
+  assert.equal(fat(t2), 2290);   // 2090 + 200 abastecidos, previsto zerou
   assert.equal(Math.round(p2.disp * 100), Math.round(p1.disp * 100));
 });
 

@@ -45,7 +45,7 @@ function tot(ym){
   t.gas=gasMes(ym);t.gasFixo=GAS().valor*2;t.gasCard=t.oc.filter(o=>o.card&&o.l.cat==="Gasolina"&&o.l.tipo!=="entrada").reduce((s,o)=>s+o.valor,0);
   t.gasRes=Math.max(0,t.gasFixo-t.gasPix-t.gasCard);
   /* abastecendo no cartão, o que falta abastecer fica como "gasolina prevista" dentro da fatura (some quando você lança o total real) */
-  if(gasNoCartao()&&t.gasRes){const k=CK(GAS().forma);if(!+fa[k+"Total"])t.card[k].prev=t.gasRes;t.gasRes=0}t.gasExtra=Math.max(0,t.gasPix+t.gasCard-t.gasFixo);
+  if(gasNoCartao()&&t.gasRes){const k=CK(GAS().forma);/* com o total do banco lançado, o que falta abastecer continua previsto até a fatura fechar */if(!+fa[k+"Total"]||hoje()<fechaEm(ym,k))t.card[k].prev=t.gasRes;t.gasRes=0}t.gasExtra=Math.max(0,t.gasPix+t.gasCard-t.gasFixo);
   t.cartoes=["itau","nubank","outro"].reduce((s,k)=>s+fatV(t,k),0);
   t.gasPrev=["itau","nubank","outro"].reduce((s,k)=>s+(t.card[k].prev||0),0);if(t.gasPrev)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasPrev;
   if(t.gasRes)t.porCat.Gasolina=(t.porCat.Gasolina||0)+t.gasRes;
