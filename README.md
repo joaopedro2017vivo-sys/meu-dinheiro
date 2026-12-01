@@ -27,6 +27,7 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 | **Dia do salário** | No dia em que o salário cai, o Início mostra o passo a passo: quanto passar para quem paga os cartões, quanto separar para dívidas e reserva e quanto fica para gastar. |
 | **Fechar o mês** | Nos últimos dias do mês, um resumo do que gastou, separou e sobrou, com um botão para mandar a sobra para a reserva. |
 | **IA para dúvidas** | Aba IA: você pergunta ("quanto posso gastar hoje?") e ela responde com os seus números do momento. Só responde: não altera nada. Funciona no app dentro do Claude; na demonstração fica desligada. |
+| **Exportar gastos** | Relatórios em PDF ou Excel gerados no próprio app (sem bibliotecas): um para quem paga os cartões (cada fatura com todas as compras, ajuda em casa, quanto já foi passado e quanto falta) e outro com todos os seus gastos, por categoria e forma de pagamento, e para onde vai o dinheiro do mês. |
 | **Dívidas** | Fila de pagamento e cronograma mês a mês, usando o que dá para separar em cada mês. |
 | **Investir** | Olha os próximos 35 dias (salário, faturas, Pix agendados) e diz se dá para aplicar, se precisa resgatar ou se é melhor não mexer, e em qual fase você está: quitar dívidas, montar reserva ou longo prazo. |
 | **Próximos meses** | Sobra prevista nos próximos 12 meses com parcelas, fixos e agendados. |

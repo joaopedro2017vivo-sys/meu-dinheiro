@@ -1,11 +1,11 @@
 /* ---------- render e rotas ---------- */
-const VIEWS=["inicio","gasolina","mais","lancar","extrato","cartoes","plano","dividas","investir","salario","futuro","ajustes","ia"];
+const VIEWS=["inicio","gasolina","mais","lancar","extrato","cartoes","plano","dividas","investir","salario","futuro","ajustes","ia","exportar"];
 const rota=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"inicio"};
 function render(){
   for(const k in MEMO)delete MEMO[k];
   const r=rota();$("#mesNome").textContent=nomeM(mes);
-  const grp={cartoes:"mais",dividas:"mais",investir:"mais",gasolina:"mais",salario:"mais",futuro:"mais",ajustes:"mais"};
-  for(const a of document.querySelectorAll("#nav a"))a.classList.toggle("on",a.getAttribute("href")==="#"+r||(r==="gasolina"||r==="salario"||r==="futuro"||r==="ajustes")&&a.getAttribute("href")==="#mais");
+  const grp={cartoes:"mais",dividas:"mais",investir:"mais",gasolina:"mais",salario:"mais",futuro:"mais",ajustes:"mais",exportar:"mais"};
+  for(const a of document.querySelectorAll("#nav a"))a.classList.toggle("on",a.getAttribute("href")==="#"+r||(r==="gasolina"||r==="salario"||r==="futuro"||r==="ajustes"||r==="exportar")&&a.getAttribute("href")==="#mais");
   for(const a of document.querySelectorAll("#bnav a"))a.classList.toggle("on",a.getAttribute("href")==="#"+r||grp[r]&&a.getAttribute("href")==="#"+grp[r]);
   const foco=document.activeElement&&document.activeElement.id==="q";
   try{$("#app").innerHTML=V[r]()}catch(e){console.error(e);$("#app").innerHTML='<p class="note">Algo deu errado nesta tela. Volte ao Início.</p>'}
