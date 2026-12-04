@@ -7,8 +7,11 @@ const cfg=()=>{const c=Object.assign({},DEF,S.cfg||{});c.fech=Object.assign({},D
 const ciclo=d=>{const s=+cfg().diaSal||1;return s>1&&+d.slice(8,10)<s?addM(ymOf(d),-1):ymOf(d)};
 const inicioControle=()=>cfg().inicio||"";
 /* mês de hoje pelo salário; se o controle começa num salário que ainda vai cair, já mostra esse mês */
-const mesAtual=()=>{const m=ciclo(hoje()),i=inicioControle();return i&&i>m?i:m};
-const antesDoInicio=()=>hoje()<diaSalDe(mesAtual());
+const recebidoEm=ym=>((cfg().recebido||{})[ym]||{}).em||"";
+/* liberado = o dinheiro do mês já caiu: chegou o dia do salário ou você marcou "Recebi" */
+const salLiberado=ym=>hoje()>=diaSalDe(ym)||!!recebidoEm(ym);
+const mesAtual=()=>{let m=ciclo(hoje());const i=inicioControle();if(i&&i>m)m=i;if(recebidoEm(addM(m,1))&&hoje()>=recebidoEm(addM(m,1)))m=addM(m,1);return m};
+const antesDoInicio=()=>!salLiberado(mesAtual());
 const diaSalDe=ym=>ym+"-"+pad(Math.min(+cfg().diaSal||1,dim(ym)));
 const ess=cat=>{const t=cfg().tipoCat[cat];return t?t==="Essencial":ESS0.has(cat)};
 const bucket=id=>id[0]==="l"?S.l:id[0]==="d"?S.d:id[0]==="i"?S.i:S.f;

@@ -57,7 +57,9 @@ function tot(ym){
   const segProx=cfg().t13SegProx!==false;t.t13ParaJan=0;t.ent13Dez=0;
   if(segProx&&+ym.slice(5)===12&&h.t13>0)t.t13ParaJan=h.t13;
   if(segProx&&+ym.slice(5)===1&&(!ini||addM(ym,-1)>=ini)){const hd=holerite(addM(ym,-1));if(hd.t13>0)t.ent13Dez=hd.t13}
-  t.ent=h.recebo-h13fora-t.t13ParaJan+t.entExtra+t.ent13Antes+t.ent13Dez;
+  /* "Recebi o salário" com valor diferente do previsto: a diferença entra no mês */
+  t.ajusteSal=+((cfg().mesAj||{})[ym]||{}).ajusteSal||0;
+  t.ent=h.recebo-h13fora-t.t13ParaJan+t.entExtra+t.ent13Antes+t.ent13Dez+t.ajusteSal;
   t.casa=casaMes(ym,h);t.casaSugCheia=0;
   if(casaEhSug()){const pre=t.ent-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-(t.gasPrev||0)-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
   if(t.casa)t.porCat["Ajuda em casa"]=t.casa;
@@ -86,7 +88,7 @@ function plano(ym,semLim,semCarry){
   let livreTot=base-guardar-t.faltouAnt;let disp=livreTot-usado;
   /* gastou além do à toa: sai primeiro da reserva, depois do que ia para as dívidas; só o que passar disso vai para o mês seguinte */
   const guardarPlan=guardar,divPlan=div,invPlan=inv;let comeuInv=0,comeuDiv=0;
-  if(disp<-0.004){const over=-disp;comeuInv=r2(Math.min(inv,over));comeuDiv=r2(Math.min(div,over-comeuInv));inv=r2(inv-comeuInv);div=r2(div-comeuDiv);guardar=r2(div+inv);livreTot=r2(livreTot+comeuInv+comeuDiv);disp=r2(disp+comeuInv+comeuDiv)}
+  if(disp<-0.004){const over=-disp;comeuInv=r2(Math.min(inv,over));comeuDiv=r2(Math.min(div,over-comeuInv));inv=Math.max(0,r2(inv-comeuInv));div=Math.max(0,r2(div-comeuDiv));guardar=r2(div+inv);livreTot=r2(livreTot+comeuInv+comeuDiv);disp=r2(disp+comeuInv+comeuDiv);if(Math.abs(disp)<0.02)disp=0}
   const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}

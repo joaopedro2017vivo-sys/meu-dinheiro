@@ -8,9 +8,9 @@ V.inicio=()=>{
     <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>
     ${mes>=cur&&pl.guardar>0.004?(()=>{let quem="";try{const cr=cronograma(),m=cr.meses.find(x=>x.ym===mes);if(m){const it=m.pg.map((v,i)=>[cr.ds[i].d.banco,v]).filter(x=>x[1]>0.004);if(it.length)it[it.length-1][1]=r2(pl.div-it.slice(0,-1).reduce((s,x)=>s+x[1],0));quem=it.map(([n,v])=>`${esc(n)} ${R(v)}`).join(", ")}}catch(e){}
       return`<div class="sep"><div class="lbl" style="color:#dfe8ff">Separar quando o salário cair</div><div class="row" style="margin-top:4px"><span>Para as dívidas${quem?` <span class="note" style="color:#dfe8ff">(${quem})</span>`:""}</span><b class="num">${R(pl.div)}</b></div><div class="row"><span>Para a reserva / investir</span><b class="num">${R(pl.inv)}</b></div>${pl.comeuInv+pl.comeuDiv>0.004?`<div class="row" style="color:#ffd0d0"><span>Gasto além do à toa (saiu ${pl.comeuInv>0.004?`da reserva${pl.comeuDiv>0.004?" e ":""}`:""}${pl.comeuDiv>0.004?"das dívidas":""})</span><b class="num">− ${R(pl.comeuInv+pl.comeuDiv)}</b></div><div class="note" style="color:#ffd0d0">Planejado: ${R(pl.guardarPlan)} (dívidas ${R(pl.divPlan)} + reserva ${R(pl.invPlan)}).</div>`:""}<div class="row" style="border-top:1px solid rgba(255,255,255,.25);padding-top:4px;margin-top:4px"><span>Total para separar</span><b class="num">${R(pl.guardar)}</b></div><div class="note" style="color:#dfe8ff;margin-top:4px">${pl.ov?"Valor escolhido por você para este mês. ":""}O valor grande lá em cima já é o que sobra para gastar, depois de separar isso.</div>
-      ${hoje()<diaSalDe(mes)?`<button class="lk" disabled style="color:#dfe8ff;opacity:.85;margin-top:6px;cursor:not-allowed">🔒 Mudar quanto separar · libera em ${dBR(diaSalDe(mes)).slice(0,5)}, quando o salário cair</button>`:`<button class="lk" data-act="sepEd" style="color:#fff;margin-top:6px">Mudar quanto separar</button>`}<div id="sepBox"></div></div>`})():""}`;
+      ${!salLiberado(mes)?`<button class="lk" disabled style="color:#dfe8ff;opacity:.85;margin-top:6px;cursor:not-allowed">🔒 Mudar quanto separar · libera em ${dBR(diaSalDe(mes)).slice(0,5)}, quando o salário cair</button>`:`<button class="lk" data-act="sepEd" style="color:#fff;margin-top:6px">Mudar quanto separar</button>`}<div id="sepBox"></div></div>`})():""}`;
   const top=Object.entries(t.porCat).filter(([k])=>k!=="Gasolina").sort((a,b)=>b[1]-a[1]).slice(0,6);if(GAS().valor||t.porCat.Gasolina)top.unshift(["Gasolina",(t.gasPix||0)+(t.gasCard||0)]);const perg=gasPerguntas();
-  return`${ondeEstou()}${diaDoSalario()}${fecharMes()}${perg.length?gasPergunta(perg[0],perg.length):""}
+  return`${ondeEstou()}${salCaiu()}${diaDoSalario()}${fecharMes()}${perg.length?gasPergunta(perg[0],perg.length):""}
   <div class="hero"><section class="p blue">${topo}
     <div class="chips"><div class="chip"><div class="lbl">Pix / débito</div><div class="num">${R(t.varPix)}</div></div><div class="chip"><div class="lbl">Cartão (fatura ${curtoM(mes)})</div><div class="num">${R(t.cardLivre)}</div></div><div class="chip"><div class="lbl">Entrou</div><div class="num">${R(t.ent)}</div></div></div>
     <div class="acts"><a href="#lancar"><svg class="i"><use href="#i-plus"/></svg>Lançar gasto</a><button data-act="gasRapido"><svg class="i"><use href="#i-fuel"/></svg>Abasteci ${R(GAS().valor||200)}</button><a href="#ajustes" class="ghost">Atualizar saldo</a></div></section>
@@ -34,14 +34,35 @@ V.inicio=()=>{
   </div>`;
 };
 /* em que mês você está e por quê */
-/* dia do salário (e 2 dias depois): o que fazer com o dinheiro que caiu */
+/* "o salário caiu?": aparece 3 dias antes do dia do salário (ele pode cair antes, se o dia cair no fim de semana) */
+function salProximo(){const cur=mesAtual();return salLiberado(cur)?addM(cur,1):cur}
+function salEsperado(ym){const h=holerite(ym),aj=(cfg().mesAj||{})[ym]||{};return r2(h.recebo-h.t13-(+aj.vaReal>0?h.va:0)-(+aj.vtReal>0?h.vt:0))}
+function salCaiu(){
+  if(mes!==mesAtual())return"";const hj=hoje(),cur=mesAtual(),px=salProximo();
+  let ym="",txt="";
+  if(px!==cur||!salLiberado(cur)){if(hj>=somaDias(diaSalDe(px),-3)){ym=px;txt=`O salário de ${dBR(diaSalDe(px)).slice(0,5)} já caiu? Quando o dia cai no fim de semana ou feriado, ele costuma cair antes.`}}
+  if(!ym&&!recebidoEm(cur)&&hj>=diaSalDe(cur)&&hj<=somaDias(diaSalDe(cur),3)){ym=cur;txt="Confirme quanto caiu, para o app acertar as contas com o valor real."}
+  if(!ym)return"";
+  return`<section class="p ask" style="margin-bottom:14px"><div class="row"><div><div class="lbl">Salário</div><h2 style="margin:4px 0 4px">💰 O salário caiu?</h2><p class="note" style="margin:0">${txt}</p></div></div>
+  <div class="btns" style="margin-top:10px"><button class="btn g" data-act="salRec" data-ym="${ym}">Recebi o salário</button></div><div id="salBox"></div></section>`;
+}
+/* depois que o salário cai (até 2 dias): o passo a passo, com botões para marcar cada coisa */
 function diaDoSalario(){
-  const cur=mesAtual(),hj=hoje(),d0=diaSalDe(cur);if(mes!==cur||hj<d0||hj>somaDias(d0,2))return"";
-  const pl=plano(cur),M=MAE(),it=M.ativo?maeItens(cur):[],falta=it.reduce((s,i)=>s+i.falta,0);
-  return`<section class="p ask" style="margin-bottom:14px"><div class="lbl">Salário caiu em ${dBR(d0).slice(0,5)}</div><h2 style="margin:4px 0 8px">O que fazer agora</h2>
-  <ol style="margin:0;padding-left:20px;line-height:1.7">${M.ativo?`<li>${falta>0.005?`Passar <b>${R(falta)}</b> para ${M.quem} (${it.filter(i=>!i.ok).map(i=>`${esc(i.n)} ${R(i.falta)}`).join(", ")}).`:`Para ${M.quem}: tudo passado ✔`}</li>`:""}
-  ${pl.div>0.004?`<li>Separar <b>${R(pl.div)}</b> para as dívidas.</li>`:""}${pl.inv>0.004?`<li>Mandar <b>${R(pl.inv)}</b> para a reserva.</li>`:""}
-  <li>O resto, <b>${R(Math.max(0,pl.disp))}</b>, é para gastar à toa até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)}.</li></ol></section>`;
+  const cur=mesAtual(),hj=hoje(),rec=recebidoEm(cur),d0=rec||diaSalDe(cur);if(mes!==cur||!salLiberado(cur)||hj>somaDias(d0,2))return"";
+  const pl=plano(cur),M=MAE(),it=M.ativo?maeItens(cur):[],falta=it.reduce((s,i)=>s+i.falta,0),feito=((cfg().feito||{})[cur])||{},fd=feito.div||{};
+  /* o que já foi pago fica marcado; o resto do valor das dívidas vai para as próximas da fila */
+  const jaPg=Object.values(fd).reduce((s,v)=>s+(+v||0),0),resto=r2(Math.max(0,pl.div-jaPg));
+  let divs=[];try{const cr=cronograma(),m=cr.meses.find(x=>x.ym===cur);if(m&&resto>0.004){divs=m.pg.map((v,i)=>({id:cr.ds[i].d.id,n:cr.ds[i].d.banco,v})).filter(x=>x.v>0.004&&!fd[x.id]);let acc=0;divs=divs.filter(x=>{if(acc>=resto-0.004)return false;x.v=r2(Math.min(x.v,resto-acc));acc+=x.v;return true});if(divs.length)divs[divs.length-1].v=r2(resto-divs.slice(0,-1).reduce((s,x)=>s+x.v,0))}}catch(e){}
+  divs=Object.keys(fd).filter(k=>S.d[k]).map(k=>({id:k,n:S.d[k].banco,v:+fd[k],ok:true})).concat(divs);
+  const F=fase(),ok='<span class="note" style="color:var(--green,#15803d)">✔ feito</span>';
+  const btn=(act,attrs,txt)=>`<button class="btn s" style="padding:6px 10px" data-act="${act}" ${attrs}>${txt}</button>`;
+  return`<section class="p ask" style="margin-bottom:14px"><div class="row"><div class="lbl">Salário ${rec?`caiu em ${dBR(rec).slice(0,5)}${(cfg().recebido||{})[cur].valor?`: ${R(cfg().recebido[cur].valor)}`:""}`:`de ${dBR(d0).slice(0,5)}`}</div>${rec?'<button class="lk" data-act="salRecDes">Desfazer "recebi"</button>':""}</div><h2 style="margin:4px 0 8px">O que fazer agora</h2>
+  <ol style="margin:0;padding-left:20px;line-height:1.6">
+  ${M.ativo?`<li style="margin-bottom:8px"><b>Pagar as contas: passar ${R(falta)} para ${M.quem}</b>${falta<=0.005?" "+ok:""}${it.map(i=>`<div class="row" style="gap:8px;margin-top:4px"><span>${esc(i.n)}${i.d?` <span class="note">vence ${dBR(i.d).slice(0,5)}</span>`:""}</span><span class="num" style="margin-left:auto">${R(i.ok?i.v:i.falta)}</span>${i.ok?ok:btn("maePg",`data-id="${esc(i.id)}"`,"Passei")}</div>`).join("")}</li>`:""}
+  ${divs.length?`<li style="margin-bottom:8px"><b>Pagar dívidas: ${R(Math.max(pl.div,jaPg))}</b>${divs.map(x=>`<div class="row" style="gap:8px;margin-top:4px"><span>${esc(x.n)}</span><span class="num" style="margin-left:auto">${R(x.v)}</span>${x.ok?ok:btn("divPagar",`data-id="${esc(x.id)}" data-v="${x.v}"`,"Paguei")}</div>`).join("")}<div class="note">Pague logo que o salário cair: dívida parada cobra juros.</div></li>`:""}
+  ${pl.inv>0.004?`<li style="margin-bottom:8px"><b>Investir: ${R(pl.inv)}</b> ${feito.res?ok:""}<div class="note">Onde: <b>Caixinha Turbo do Nubank</b> (${MKT.turbo}% do CDI). Rende mais que a poupança, o dinheiro fica separado da conta e você saca quando precisar. ${esc(F.tit)}.</div>${feito.res?"":`<div style="margin-top:6px">${btn("resMandar",`data-v="${r2(pl.inv)}"`,`Mandei ${R(pl.inv)} para a Caixinha`)}</div>`}</li>`:""}
+  <li><b>O resto, ${R(Math.max(0,pl.disp))}, é para gastar à toa</b> até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)} (${R(pl.porDia)} por dia).${pl.disp<0.005?' <span class="note">Este mês não sobrou à toa.</span>':""}</li></ol>
+  <p class="note" style="margin:8px 0 0">Quer separar mais para investir porque sobrou? Use "Mudar quanto separar" no quadro azul.</p></section>`;
 }
 /* fechar o mês: nos 3 últimos dias do mês, ou nos 10 primeiros do seguinte se ainda não fechou */
 function mesParaFechar(){

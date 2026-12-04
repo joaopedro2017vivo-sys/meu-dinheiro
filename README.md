@@ -24,6 +24,7 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 | **Ajuda em casa e quem paga** | Valor fixo ou % do que recebe. Se outra pessoa paga os cartões, o app mostra quanto passar para ela, com pagamento parcial. |
 | **Fatura total real** | Lance o valor que o banco mostra: a fatura fica fixa e as compras lançadas depois só se encaixam nela. |
 | **Quanto separar** | Dívidas e reserva aparecem no Início. Depois que o salário cai, dá para mudar o valor do mês. |
+| **Recebi o salário** | Botão que aparece 3 dias antes do salário (ele cai antes quando o dia é fim de semana). Você confirma quanto caiu; o app libera o mês, acerta a diferença e mostra o passo a passo com botões: passei para quem paga as contas, paguei cada dívida, mandei a reserva para a Caixinha. Cada marcação sai do saldo da conta. |
 | **Dia do salário** | No dia em que o salário cai, o Início mostra o passo a passo: quanto passar para quem paga os cartões, quanto separar para dívidas e reserva e quanto fica para gastar. |
 | **Fechar o mês** | Nos últimos dias do mês, um resumo do que gastou, separou e sobrou, com um botão para mandar a sobra para a reserva. |
 | **IA para dúvidas** | Aba IA: você pergunta ("quanto posso gastar hoje?") e ela responde com os seus números do momento. Só responde: não altera nada. Funciona no app dentro do Claude; na demonstração fica desligada. |
