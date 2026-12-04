@@ -2,8 +2,8 @@
 const V={};
 V.inicio=()=>{
   if(!S.cfg)return modo==="carregando"?'<p class="note">Carregando seus dados…</p>':boasVindas();
-  const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=mesAtual();const cs=conselho();
-  const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":mes===cur&&antesDoInicio()?`Livre para gastar de ${dBR(diaSalDe(mes)).slice(0,5)} em diante`:"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
+  const pl=plano(mes),t=pl.t,ta=tot(addM(mes,-1)),cur=mesVer();const cs=conselho();
+  const topo=`<div class="lbl">${mes<cur?"Sobrou do livre":mes===cur&&antesDoInicio()?`Livre para gastar de ${dBR(diaSalDe(mes)).slice(0,5)} em diante`:mes===cur&&mesFatura()&&mes!==mesAtual()?`À toa da fatura de ${MESES[+mes.slice(5)-1].toLowerCase()} · gastos até ${dBR(somaDias(diaSalDe(mes),-1)).slice(0,5)}`:"Ainda posso gastar este mês"}</div><div class="big">${R(Math.max(0,pl.disp))}</div>
     <div class="note">${pl.dias?`<b style="color:#fff">${R(pl.porDia)} por dia</b> · `:""}de ${R(pl.livreTot)} livres; já usou ${R(pl.usado)}${pl.disp<0?` · <b style="color:#ffd0d0">passou ${R(-pl.disp)}: sai do à toa de ${nomeM(addM(mes,1)).toLowerCase().split(" ")[0]}</b>`:""}${t.faltouAnt?` · já tira ${R(t.faltouAnt)} que faltaram em ${nomeM(addM(mes,-1)).toLowerCase().split(" ")[0]}`:""}</div>
     <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.22)"><i style="width:${pl.livreTot?Math.min(100,pl.usado/pl.livreTot*100):0}%;background:${pl.disp<0?"#ff8a8a":"#fff"}"></i></div>
     ${mes>=cur&&pl.guardar>0.004?(()=>{let quem="";try{const cr=cronograma(),m=cr.meses.find(x=>x.ym===mes);if(m){const it=m.pg.map((v,i)=>[cr.ds[i].d.banco,v]).filter(x=>x[1]>0.004);if(it.length)it[it.length-1][1]=r2(pl.div-it.slice(0,-1).reduce((s,x)=>s+x[1],0));quem=it.map(([n,v])=>`${esc(n)} ${R(v)}`).join(", ")}}catch(e){}
@@ -38,7 +38,7 @@ V.inicio=()=>{
 function salProximo(){const cur=mesAtual();return salLiberado(cur)?addM(cur,1):cur}
 function salEsperado(ym){const h=holerite(ym),aj=(cfg().mesAj||{})[ym]||{};return r2(h.recebo-h.t13-(+aj.vaReal>0?h.va:0)-(+aj.vtReal>0?h.vt:0))}
 function salCaiu(){
-  if(mes!==mesAtual())return"";const hj=hoje(),cur=mesAtual(),px=salProximo();
+  if(mes!==mesVer()&&mes!==mesAtual())return"";const hj=hoje(),cur=mesAtual(),px=salProximo();
   let ym="",txt="";
   if(px!==cur||!salLiberado(cur)){if(hj>=somaDias(diaSalDe(px),-3)){ym=px;txt=`O salário de ${dBR(diaSalDe(px)).slice(0,5)} já caiu? Quando o dia cai no fim de semana ou feriado, ele costuma cair antes.`}}
   if(!ym&&!recebidoEm(cur)&&hj>=diaSalDe(cur)&&hj<=somaDias(diaSalDe(cur),3)){ym=cur;txt="Confirme quanto caiu, para o app acertar as contas com o valor real."}
@@ -48,7 +48,7 @@ function salCaiu(){
 }
 /* depois que o salário cai (até 2 dias): o passo a passo, com botões para marcar cada coisa */
 function diaDoSalario(){
-  const cur=mesAtual(),hj=hoje(),rec=recebidoEm(cur),d0=rec||diaSalDe(cur);if(mes!==cur||!salLiberado(cur)||hj>somaDias(d0,2))return"";
+  const cur=mesAtual(),hj=hoje(),rec=recebidoEm(cur),d0=rec||diaSalDe(cur);if((mes!==cur&&mes!==mesVer())||!salLiberado(cur)||hj>somaDias(d0,2))return"";
   const pl=plano(cur),M=MAE(),it=M.ativo?maeItens(cur):[],falta=it.reduce((s,i)=>s+i.falta,0),feito=((cfg().feito||{})[cur])||{},fd=feito.div||{};
   /* o que já foi pago fica marcado; o resto do valor das dívidas vai para as próximas da fila */
   const jaPg=Object.values(fd).reduce((s,v)=>s+(+v||0),0),resto=r2(Math.max(0,pl.div-jaPg));
@@ -61,19 +61,19 @@ function diaDoSalario(){
   ${M.ativo?`<li style="margin-bottom:8px"><b>Pagar as contas: passar ${R(falta)} para ${M.quem}</b>${falta<=0.005?" "+ok:""}${it.map(i=>`<div class="row" style="gap:8px;margin-top:4px"><span>${esc(i.n)}${i.d?` <span class="note">vence ${dBR(i.d).slice(0,5)}</span>`:""}</span><span class="num" style="margin-left:auto">${R(i.ok?i.v:i.falta)}</span>${i.ok?ok:btn("maePg",`data-id="${esc(i.id)}"`,"Passei")}</div>`).join("")}</li>`:""}
   ${divs.length?`<li style="margin-bottom:8px"><b>Pagar dívidas: ${R(Math.max(pl.div,jaPg))}</b>${divs.map(x=>`<div class="row" style="gap:8px;margin-top:4px"><span>${esc(x.n)}</span><span class="num" style="margin-left:auto">${R(x.v)}</span>${x.ok?ok:btn("divPagar",`data-id="${esc(x.id)}" data-v="${x.v}"`,"Paguei")}</div>`).join("")}<div class="note">Pague logo que o salário cair: dívida parada cobra juros.</div></li>`:""}
   ${pl.inv>0.004?`<li style="margin-bottom:8px"><b>Investir: ${R(pl.inv)}</b> ${feito.res?ok:""}<div class="note">Onde: <b>Caixinha Turbo do Nubank</b> (${MKT.turbo}% do CDI). Rende mais que a poupança, o dinheiro fica separado da conta e você saca quando precisar. ${esc(F.tit)}.</div>${feito.res?"":`<div style="margin-top:6px">${btn("resMandar",`data-v="${r2(pl.inv)}"`,`Mandei ${R(pl.inv)} para a Caixinha`)}</div>`}</li>`:""}
-  <li><b>O resto, ${R(Math.max(0,pl.disp))}, é para gastar à toa</b> até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)} (${R(pl.porDia)} por dia).${pl.disp<0.005?' <span class="note">Este mês não sobrou à toa.</span>':""}</li></ol>
+  ${mesFatura()?(()=>{const pj=plano(addM(cur,1));return`<li><b>Gastar à toa: ${R(Math.max(0,pj.disp))}</b> até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)} (${R(pj.porDia)} por dia), no cartão ou no Pix. É o à toa da fatura de ${MESES[+addM(cur,1).slice(5)-1].toLowerCase()}, já descontando tudo.</li>`})():`<li><b>O resto, ${R(Math.max(0,pl.disp))}, é para gastar à toa</b> até ${dBR(somaDias(diaSalDe(addM(cur,1)),-1)).slice(0,5)} (${R(pl.porDia)} por dia).${pl.disp<0.005?' <span class="note">Este mês não sobrou à toa.</span>':""}</li>`}</ol>
   <p class="note" style="margin:8px 0 0">Quer separar mais para investir porque sobrou? Use "Mudar quanto separar" no quadro azul.</p></section>`;
 }
 /* fechar o mês: nos 3 últimos dias do mês, ou nos 10 primeiros do seguinte se ainda não fechou */
 function mesParaFechar(){
-  const cur=mesAtual(),hj=hoje(),ini=inicioControle(),f=cfg().fechados||{};
-  const fimCur=somaDias(diaSalDe(addM(cur,1)),-1);
+  const cur=mesVer(),hj=hoje(),ini=inicioControle(),f=cfg().fechados||{};
+  const fimCur=somaDias(diaSalDe(cur===mesAtual()?addM(cur,1):cur),-1);
   if(hj>=somaDias(fimCur,-2)&&hj>=diaSalDe(cur)&&!f[cur])return cur;
-  const ant=addM(cur,-1);if((!ini||ant>=ini)&&!f[ant]&&hj<=somaDias(diaSalDe(cur),9)&&hj>=diaSalDe(cur))return ant;
+  const ant=addM(cur,-1),iniCur=cur===mesAtual()?diaSalDe(cur):diaSalDe(ant);if((!ini||ant>=ini)&&!f[ant]&&hj<=somaDias(iniCur,9)&&hj>=iniCur)return ant;
   return"";
 }
 function fecharMes(){
-  const ym=mesParaFechar();if(!ym||mes!==mesAtual())return"";const pl=plano(ym),sobra=r2(Math.max(0,pl.disp));
+  const ym=mesParaFechar();if(!ym||(mes!==mesAtual()&&mes!==mesVer()))return"";const pl=plano(ym),sobra=r2(Math.max(0,pl.disp));
   return`<section class="p" style="margin-bottom:14px;border-left:4px solid var(--m-res)"><div class="lbl">Fechar o mês</div><h2 style="margin:4px 0 8px">Como foi ${nomeM(ym).toLowerCase()}</h2>
   <div class="row"><span>Gastou à toa</span><b class="num">${R(pl.usado)}</b></div>
   <div class="row"><span>Separou (dívidas + reserva)</span><b class="num">${R(pl.guardar)}</b></div>
@@ -82,7 +82,7 @@ function fecharMes(){
 }
 /* dinheiro na conta: o que ainda entra e sai até o fim do mês do salário, com o saldo a cada passo */
 function contaDoMes(){
-  const cur=mesAtual();if(mes!==cur)return"";const fim=somaDias(diaSalDe(addM(cur,1)),-1),c=cfg();
+  const cur=mesAtual();if(mes!==cur&&mes!==mesVer())return"";const fim=somaDias(diaSalDe(addM(cur,1)),-1),c=cfg();
   const ev=fluxo().ev.filter(e=>e.d<=fim);if(!ev.length)return"";let s=+c.saldoConta||0;
   const rows=ev.map(e=>{s=r2(s+e.v);const j=/2ª parcela/.test(e.t)&&c.t13SegProx!==false;return`<tr><td class="num">${dBR(e.d).slice(0,5)}</td><td>${esc(e.t.replace("Fatura Cartão ","Passar para "+(MAE().ativo?MAE().quem:"pagar")+": fatura "))}${j?' <span class="note">(guardar para janeiro)</span>':""}</td><td class="r num ${e.v<0?"neg":""}">${e.v<0?"− ":"+ "}${R(Math.abs(e.v))}</td><td class="r num"><b>${R(s)}</b></td></tr>`}).join("");
   return`<section class="p" style="margin-bottom:14px"><div class="row"><h2>Na sua conta até ${dBR(fim).slice(0,5)}</h2><span class="note">começa com ${R(+c.saldoConta||0)} (saldo informado)</span></div>
@@ -90,6 +90,8 @@ function contaDoMes(){
   <p class="note" style="margin:6px 0 0">Cartões pagos por ${MAE().ativo?MAE().quem:"você"} no dia do salário. Faltou algo ou já pagou? Ajuste no "Passar para ${MAE().ativo?MAE().quem:"..."}" ou em Atualizar saldo.</p></section>`;
 }
 function ondeEstou(){
+  if(mesFatura()&&mes===mesVer()&&mes!==mesAtual()){const sa=mesAtual(),ini=hoje()>diaSalDe(sa)?diaSalDe(sa):(recebidoEm(sa)||diaSalDe(sa)),fim=somaDias(diaSalDe(mes),-1);
+    return`<section class="p soft" style="margin-bottom:14px"><b>Hoje é ${dBR(hoje())}: você está enchendo a fatura de ${MESES[+mes.slice(5)-1].toLowerCase()}.</b> <span class="note" style="font-size:14px">O salário de ${MESES[+sa.slice(5)-1].toLowerCase()} já pagou as contas de ${MESES[+sa.slice(5)-1].toLowerCase()}. Tudo o que você gastar à toa de ${dBR(ini).slice(0,5)} a ${dBR(fim).slice(0,5)}, no cartão ou no Pix, sai do à toa de ${MESES[+mes.slice(5)-1].toLowerCase()}, e a fatura é paga com o salário de ${dBR(diaSalDe(mes)).slice(0,5)}.</span> <button class="lk" data-act="verSal">Ver ${MESES[+sa.slice(5)-1].toLowerCase()} (salário e contas) →</button></section>`}
   const cur=mesAtual(),hj=hoje(),c=cfg(),ini=diaSalDe(mes),fimD=new Date(diaSalDe(addM(mes,1))+"T12:00");fimD.setDate(fimD.getDate()-1);
   const fim=fimD.getFullYear()+"-"+pad(fimD.getMonth()+1)+"-"+pad(fimD.getDate());
   const fat=k=>mesConta({tipo:"gasto",forma:k,data:hj});
@@ -367,7 +369,7 @@ V.futuro=()=>{
 V.ajustes=()=>{
   const c=cfg();const f=(id,l,v,ex="")=>`<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" value="${esc(br(v??""))}" ${ex}></div>`;
   const sel=(id,l,v)=>`<div><label for="${id}">${l}</label><select id="${id}"><option ${v?"selected":""}>Sim</option><option ${!v?"selected":""}>Não</option></select></div>`;
-  return`<div class="grid"><section class="p"><h2>Salário</h2><form id="fA"><div class="f2">${f("a1","Salário bruto (R$)",c.sal)}${f("a3","Dia que o salário cai",c.diaSal)}${f("a2","Auxílio transporte por dia (R$)",c.vt)}${f("a2b","Auxílio alimentação por dia (R$)",c.va)}${f("a2c","Dependentes no IR",c.dep)}${sel("a2d","Recebe 13º?",c.treze)}<div><label for="a2h">2ª parcela do 13º (20/12)</label><select id="a2h"><option value="jan" ${c.t13SegProx!==false?"selected":""}>Guardar para janeiro</option><option value="dez" ${c.t13SegProx===false?"selected":""}>Usar em dezembro</option></select></div><div><label for="a2f">Data de admissão</label><input id="a2f" type="date" value="${esc(c.admissao||"")}"><div class="note">No 1º ano, o 13º é proporcional aos meses trabalhados.</div></div>${f("a2g","Período dos vales começa no dia",c.valeDia||24)}${sel("a2e","Empresa desconta 6% do VT?",c.descVT)}</div>
+  return`<div class="grid"><section class="p"><h2>Salário</h2><form id="fA"><div class="f2">${f("a1","Salário bruto (R$)",c.sal)}${f("a3","Dia que o salário cai",c.diaSal)}${f("a2","Auxílio transporte por dia (R$)",c.vt)}${f("a2b","Auxílio alimentação por dia (R$)",c.va)}${f("a2c","Dependentes no IR",c.dep)}${sel("a2d","Recebe 13º?",c.treze)}<div><label for="a2i">Mês que a tela principal mostra</label><select id="a2i"><option value="fat" ${c.mesFatura?"selected":""}>Pela fatura que estou enchendo</option><option value="sal" ${c.mesFatura?"":"selected"}>Pelo salário</option></select></div><div><label for="a2h">2ª parcela do 13º (20/12)</label><select id="a2h"><option value="jan" ${c.t13SegProx!==false?"selected":""}>Guardar para janeiro</option><option value="dez" ${c.t13SegProx===false?"selected":""}>Usar em dezembro</option></select></div><div><label for="a2f">Data de admissão</label><input id="a2f" type="date" value="${esc(c.admissao||"")}"><div class="note">No 1º ano, o 13º é proporcional aos meses trabalhados.</div></div>${f("a2g","Período dos vales começa no dia",c.valeDia||24)}${sel("a2e","Empresa desconta 6% do VT?",c.descVT)}</div>
    <h3>Gasolina</h3><div class="f3">${f("g1","Abastecimento por quinzena (R$)",GAS().valor||"")}<div><label for="g2">Costuma pagar com</label><select id="g2">${FORMAS.map(x=>`<option ${GAS().forma===x?"selected":""}>${x}</option>`).join("")}</select></div></div><p class="note">Vazio ou zero = desliga. Com valor, o app desconta 2 × esse valor por mês como fixo. Os abastecimentos lançados só acompanham; o que passar disso pesa a mais.</p>
    <h3>Quem paga os cartões</h3><div class="f2"><div><label for="m1">Passo o dinheiro das faturas e da casa para alguém pagar?</label><select id="m1"><option ${MAE().ativo?"selected":""}>Sim</option><option ${!MAE().ativo?"selected":""}>Não</option></select></div><div><label for="m2">Nome</label><input id="m2" value="${esc(MAE().nome)}"></div></div>
    <h3>Ajuda em casa</h3><div class="f3">${f("h1","Valor",c.casaV||"")}<div><label for="h2">Como</label><select id="h2"><option value="R$" ${c.casaTipo!=="%"?"selected":""}>R$ fixo por mês</option><option value="%" ${c.casaTipo==="%"?"selected":""}>% do que recebo</option></select></div>${f("h3","Dia que entrega",c.casaDia)}</div>${f("h4","Sugestão automática (% do salário líquido)",c.casaPctSug)}<p class="note">Valor vazio = o app sugere (hoje ${R(casaSug(mes))}). Não precisa lançar no extrato: sai sozinho todo mês.</p>

@@ -285,3 +285,14 @@ test("fatura total real: compra lançada depois soma por cima", () => {
   assert.equal(Math.round((t.card.itau.ant + t.card.itau.nov) * 100), 202100);
   assert.equal(t.card.itau.depois, 21);
 });
+
+test("mês pela fatura: Pix à toa depois do salário conta no mês da próxima fatura", () => {
+  const T = app("2026-12-10T12:00:00");
+  T.config({ diaSal: 5, mesFatura: true, gas: { valor: 0 } });
+  const pix = L("p", { desc: "Lanche", valor: 30, data: "2026-12-10", forma: "Pix", cat: "Lanche / Restaurante" });
+  assert.equal(T.mesConta(pix), "2027-01");
+  const div = L("d", { desc: "Pagamento", valor: 50, data: "2026-12-10", forma: "Pix", cat: "Dívidas" });
+  assert.equal(T.mesConta(div), "2026-12");          // pagamento de dívida é do salário do mês
+  T.config({ diaSal: 5, mesFatura: false, gas: { valor: 0 } });
+  assert.equal(T.mesConta(pix), "2026-12");
+});

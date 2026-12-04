@@ -3,7 +3,11 @@ function mesConta(l){
   if(l.mes)return l.mes;const ym=ymOf(l.data);
   if(l.tipo!=="entrada"&&CARD(l.forma)){const f=+cfg().fech[CK(l.forma)]||0;if(!f)return addM(ym,1);return+l.data.slice(8,10)>=f?addM(ym,1):ym}
   /* gasto de Pix/débito feito antes do início do controle sai do primeiro mês controlado */
-  const m=ciclo(l.data),i=inicioControle();
+  let m=ciclo(l.data);const i=inicioControle();
+  /* salário marcado como recebido antes do dia: o que você gasta depois disso já é do mês novo */
+  {const r=recebidoEm(addM(m,1));if(r&&l.data>=r)m=addM(m,1)}
+  /* mês pela fatura: gasto à toa no Pix conta no mês da fatura que você está enchendo (a do próximo salário) */
+  if(mesFatura()&&l.tipo!=="entrada"&&!l.fixo&&l.cat!=="Dívidas"&&l.cat!=="Investimento"&&l.cat!=="Gasolina")m=addM(m,1);
   return i&&m<i&&(+l.parc||1)<=1?i:m;
 }
 function ocorr(ym){
@@ -89,7 +93,7 @@ function plano(ym,semLim,semCarry){
   /* gastou além do à toa: sai primeiro da reserva, depois do que ia para as dívidas; só o que passar disso vai para o mês seguinte */
   const guardarPlan=guardar,divPlan=div,invPlan=inv;let comeuInv=0,comeuDiv=0;
   if(disp<-0.004){const over=-disp;comeuInv=r2(Math.min(inv,over));comeuDiv=r2(Math.min(div,over-comeuInv));inv=Math.max(0,r2(inv-comeuInv));div=Math.max(0,r2(div-comeuDiv));guardar=r2(div+inv);livreTot=r2(livreTot+comeuInv+comeuDiv);disp=r2(disp+comeuInv+comeuDiv);if(Math.abs(disp)<0.02)disp=0}
-  const hj=hoje(),cur=mesAtual();const dias=ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0;
+  const hj=hoje(),cur=mesAtual();const diasCompra=mesFatura()&&ym===addM(cur,1)&&salLiberado(cur)?Math.max(1,Math.round((new Date(diaSalDe(ym)+"T12:00")-new Date(hj+"T12:00"))/864e5)):0;const dias=diasCompra||(ym===cur&&hj<diaSalDe(ym)?Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(diaSalDe(ym)+"T12:00"))/864e5):ym===cur?Math.max(1,Math.round((new Date(diaSalDe(addM(ym,1))+"T12:00")-new Date(hj+"T12:00"))/864e5)):ym>cur?dim(ym):0);
   const lim={};if(!semLim)for(const cat of CATS){
     if(c.lim[cat]>0){lim[cat]={v:+c.lim[cat],auto:false};continue}
     const fx=Object.values(S.l).filter(l=>l&&l.fixo&&l.cat===cat&&l.tipo!=="entrada").reduce((s,l)=>s+(+l.valor||0),0);

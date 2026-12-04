@@ -11,6 +11,9 @@ const recebidoEm=ym=>((cfg().recebido||{})[ym]||{}).em||"";
 /* liberado = o dinheiro do mês já caiu: chegou o dia do salário ou você marcou "Recebi" */
 const salLiberado=ym=>hoje()>=diaSalDe(ym)||!!recebidoEm(ym);
 const mesAtual=()=>{let m=ciclo(hoje());const i=inicioControle();if(i&&i>m)m=i;if(recebidoEm(addM(m,1))&&hoje()>=recebidoEm(addM(m,1)))m=addM(m,1);return m};
+/* mês pela fatura: depois que o salário cai, o mês que você acompanha é o da fatura que está enchendo */
+const mesFatura=()=>!!cfg().mesFatura;
+const mesVer=()=>{const m=mesAtual();return mesFatura()&&salLiberado(m)?addM(m,1):m};
 const antesDoInicio=()=>!salLiberado(mesAtual());
 const diaSalDe=ym=>ym+"-"+pad(Math.min(+cfg().diaSal||1,dim(ym)));
 const ess=cat=>{const t=cfg().tipoCat[cat];return t?t==="Essencial":ESS0.has(cat)};

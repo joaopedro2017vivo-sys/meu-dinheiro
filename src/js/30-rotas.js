@@ -14,6 +14,6 @@ function render(){
   if(foco){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
 window.addEventListener("hashchange",()=>{editId=null;render();scrollTo(0,0)});
-$("#prev").onclick=()=>{mes=addM(mes,-1);render()};$("#next").onclick=()=>{mes=addM(mes,1);render()};$("#hoje").onclick=()=>{mes=mesAtual();render()};
+$("#prev").onclick=()=>{mes=addM(mes,-1);render()};$("#next").onclick=()=>{mes=addM(mes,1);render()};$("#hoje").onclick=()=>{mes=mesVer();render()};
 $("#tundo").onclick=()=>{if(undo)undo();$("#toast").style.display="none"};
 

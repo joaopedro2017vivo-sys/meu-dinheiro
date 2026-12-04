@@ -35,7 +35,8 @@ document.addEventListener("click",async e=>{
   if(a==="orcEd"){V.edOrc=b.dataset.k;render();setTimeout(()=>{const i=$("#orcV");if(i){i.focus();i.select()}},0);return}
   if(a==="orcSug"){const c=cfg();V.edOrc=null;if(b.dataset.k==="casa")await salvar("cfg",{...c,casaV:0,casaAuto:true});else await salvar("cfg",{...c,guardarFixo:0});toast("Voltou para a sugestão do app.");return}
   if(a==="orcZero"){V.edOrc=null;await salvar("cfg",{...cfg(),casaV:0,casaAuto:false});toast("Certo: sem ajuda em casa.");return}
-  if(a==="irHoje"){mes=mesAtual();render();scrollTo(0,0);return}
+  if(a==="verSal"){mes=mesAtual();render();scrollTo(0,0);return}
+  if(a==="irHoje"){mes=mesVer();render();scrollTo(0,0);return}
   if(a==="maePg"||a==="maeZero"){const c=cfg(),m={...(c.mae||{})},pago={...(m.pago||{})},pm={...(pago[mes]||{})};
     /* com o salário marcado como recebido, o que você passa sai do saldo da conta */
     let sc=+c.saldoConta||0;const item=MAE().ativo?maeItens(mes).find(i=>i.id===id):null;if(recebidoEm(mes)&&item){sc=a==="maePg"?Math.max(0,sc-item.falta):sc+item.pago}
@@ -91,7 +92,7 @@ document.addEventListener("submit",async e=>{
   if(f.id==="fSep"){if(!salLiberado(mes)){toast("Libera quando o salário cair.");return}const c=cfg();const o={div:$("#sd")?num(v("sd")):0,inv:num(v("si"))};await salvar("cfg",{...c,guardarMes:{...(c.guardarMes||{}),[mes]:o}});const pl=plano(mes);toast(`Separar ${R(pl.guardar)} em ${nomeM(mes).toLowerCase()}. Para gastar à toa: ${R(Math.max(0,pl.disp))}.`);return}
   if(f.id==="fSal"){const ym=f.dataset.ym,val=num(v("slv")),dt=v("sld")||hoje();if(!val)return;const c=cfg(),esp=salEsperado(ym),dif=r2(val-esp);
     const ma={...(c.mesAj||{})},aj={...(ma[ym]||{})};if(Math.abs(dif)>0.009)aj.ajusteSal=dif;else delete aj.ajusteSal;ma[ym]=aj;
-    await salvar("cfg",{...c,recebido:{...(c.recebido||{}),[ym]:{em:dt,valor:val}},mesAj:ma,saldoConta:r2((+c.saldoConta||0)+val),saldoContaEm:hoje()});mes=mesAtual();
+    await salvar("cfg",{...c,recebido:{...(c.recebido||{}),[ym]:{em:dt,valor:val}},mesAj:ma,saldoConta:r2((+c.saldoConta||0)+val),saldoContaEm:hoje()});mes=mesVer();
     toast(`Salário de ${R(val)} recebido ✔${Math.abs(dif)>0.009?` (${dif>0?"+":"−"}${R(Math.abs(dif))} do previsto)`:""}`);return}
   if(f.id==="fIA"){const q=v("iaQ");iaPerguntar(q);return}
   if(f.id==="fGv"){const l=S.l[f.dataset.id],val=num(v("gvv"));if(!l||!val)return;await salvar(l.id,{...l,valor:val});toast(`Abastecimento de ${dBR(l.data).slice(0,5)}: ${R(val)}.`,()=>salvar(l.id,l));return}
@@ -101,7 +102,7 @@ document.addEventListener("submit",async e=>{
   if(f.id==="fA"){const c=cfg();const lim={},tipoCat={};CATS.forEach((k,i)=>{const n=num(v("lm"+i));if(n>0)lim[k]=n;tipoCat[k]=v("tc"+i)});
     const p=[num(v("p1")),num(v("p2")),num(v("p3"))];if(p.some(x=>x<0||x>100)){$("#aMsg").textContent="As porcentagens precisam ficar entre 0 e 100.";return}
     const sc=num(v("a5"));
-    await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),admissao:v("a2f")||"",t13SegProx:v("a2h")!=="dez",valeDia:+v("a2g")||24,treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
+    await salvar("cfg",{...c,sal:num(v("a1")),vt:num(v("a2")),va:num(v("a2b")),dep:num(v("a2c")),admissao:v("a2f")||"",t13SegProx:v("a2h")!=="dez",mesFatura:v("a2i")==="fat",valeDia:+v("a2g")||24,treze:v("a2d")==="Sim",descVT:v("a2e")==="Sim",diaSal:+v("a3")||5,
       fech:{itau:num(v("c1")),nubank:num(v("c3")),outro:num(v("c5"))},venc:{itau:num(v("c2")),nubank:num(v("c4")),outro:num(v("c6"))},
       gas:{...(c.gas||{}),valor:num(v("g1")),forma:v("g2"),desde:(c.gas||{}).desde||hoje()},inicio:v("ic")||"",mae:{...(c.mae||{}),ativo:v("m1")==="Sim",nome:v("m2").trim()||"Mãe"},casaV:num(v("h1")),casaPctSug:num(v("h4"))||15,guardarFixo:num(v("p5")),casaTipo:v("h2"),casaDia:+v("h3")||5,saldoConta:sc,saldoContaEm:sc!==+c.saldoConta||!c.saldoContaEm?hoje():c.saldoContaEm,colchao:num(v("a4")),pctG:p[0],pctMax:p[1],pctDiv:p[2],pagDiv:num(v("p4")),
       rendaDesejada:num(v("a6")),taxaReal:num(v("a7"))||0.5,retirada:num(v("a8"))||0.4,custoVida:num(v("a9")),lim,tipoCat});toast("Ajustes salvos.");return}

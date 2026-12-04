@@ -60,6 +60,8 @@ Todas as porcentagens mudam em Ajustes.
 
 **13º:** a 1ª parcela entra no mês do salário de dezembro; a 2ª (20/12) chega depois das contas e fica para janeiro (dá para mudar em Ajustes).
 
+**Mês pela fatura (opcional):** depois que o salário cai, a tela principal mostra o mês da fatura que você está enchendo; gasto à toa no cartão ou no Pix sai do à toa dessa fatura.
+
 **Mês do salário:** o mês vai do dia do salário até a véspera do próximo; o salário do dia 5 paga as faturas do que foi gasto antes.
 
 **Gasolina:** um valor fixo por mês (2 abastecimentos). No cartão, os abastecimentos entre um fechamento e outro vão na fatura, e o que ainda falta fica previsto dentro dela. Só o que passar do fixo pesa a mais.
