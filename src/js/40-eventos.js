@@ -70,7 +70,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
   if(e.target.id==="ff"){V.fF=e.target.value;render()}
-  if(e.target.id==="lc")$("#lca").textContent="";if(e.target.id==="lf")infoLanc();
+  if(e.target.id==="lc")$("#lca").textContent="";if(["lf","lc","lfx"].includes(e.target.id))infoLanc();
   if(e.target.dataset.fat){const ym=e.target.dataset.fat,k=e.target.dataset.k;const id="f_"+ym;const o={...(S.f[id]||{}),[k]:num(e.target.value)};delete o[k+"Total"];await salvar(id,o);toast(`Fatura ${CNOME[k].replace("Cartão ","")} de ${curtoM(ym)} atualizada.`)}
 });
 document.addEventListener("submit",async e=>{
