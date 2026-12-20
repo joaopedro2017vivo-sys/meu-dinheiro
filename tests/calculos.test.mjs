@@ -5,15 +5,15 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
-const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "07", "08"];
+const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "07", "075", "08"];
 const arquivos = readdirSync(new URL("../src/js/", import.meta.url)).filter((f) => NUCLEO.includes(f.split("-")[0])).sort();
 const codigo = arquivos.map((f) => readFileSync(new URL("../src/js/" + f, import.meta.url), "utf8")).join("\n");
 
 function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
-  const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
+  const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, btoa, atob, escape, unescape, encodeURIComponent, decodeURIComponent, document: { querySelector: () => null } });
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,daCarteira,paraCarteira,mcCod,mcDec};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -295,4 +295,21 @@ test("mês pela fatura: Pix à toa depois do salário conta no mês da próxima 
   assert.equal(T.mesConta(div), "2026-12");          // pagamento de dívida é do salário do mês
   T.config({ diaSal: 5, mesFatura: false, gas: { valor: 0 } });
   assert.equal(T.mesConta(pix), "2026-12");
+});
+
+test("ponte com a Minha Carteira: importa investimentos e exporta dívidas", () => {
+  const T = app();
+  T.config({});
+  T.S.i = { i_mc_velho: { id: "i_mc_velho", valor: 10 }, i_manual: { id: "i_manual", valor: 5 } };
+  const cod = T.mcCod("MC1:", { origem: "minha-carteira", data: "2026-12-20", investimentos: [{ id: "MXRF11", nome: "MXRF11", app: "Nubank", tipo: "longo", valor: 278.5 }, { id: "caixinha", nome: "Caixinha", tipo: "reserva", valor: 215.22, pct: 100 }, { id: "zerado", nome: "X", valor: 0 }] });
+  const r = T.daCarteira(cod);
+  assert.deepEqual(Object.keys(r.novos).sort(), ["i_mc_caixinha", "i_mc_mxrf11"]);
+  assert.equal(r.novos.i_mc_caixinha.tipo, "reserva");
+  assert.deepEqual([...r.remover], ["i_mc_velho"]);
+  assert.throws(() => T.daCarteira("MC1:lixo"));
+  T.S.d = { d_1: { id: "d_1", banco: "Nubank", tipo: "Cartão", saldo: 1196.55, juros: 14, ordem: 1, pago: false } };
+  const md = T.mcDec(T.mcCod("MD1:", T.paraCarteira()));
+  assert.equal(md.origem, "meu-dinheiro");
+  assert.equal(md.dividas[0].jurosMes, 14);
+  assert.equal(md.dividas[0].saldo, 1196.55);
 });
