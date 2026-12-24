@@ -134,7 +134,7 @@ function pdfMeu(ym){
   pdf.h2("Para onde vai o dinheiro do mês");
   const rows=[["Entra no mês (salário, vales e 13º do mês)",R(t.ent)]];
   if(x.mae)rows.push([`Passar para ${MAE().quem} (faturas + ajuda em casa)`,R(x.mae.total),1],[`   já passou ${R(x.mae.pago)} · falta passar`,R(x.mae.falta)]);
-  rows.push(["Pix e débito que você mesmo paga",R(x.meuPixTot)],["Separar para as dívidas",R(pl.div)],["Separar para a reserva",R(pl.inv)],["À toa que ainda sobra para gastar",R(Math.max(0,pl.disp)),1]);
+  rows.push(["Pix e débito que você mesmo paga",R(x.meuPixTot)],["Separar para as dívidas",R(pl.div)],["Separar para a reserva",R(pl.inv)],...(pl.meta?[["Metas de compra",R(pl.meta)]]:[]),["À toa que ainda sobra para gastar",R(Math.max(0,pl.disp)),1]);
   if(pl.comeuInv+pl.comeuDiv>0.004)rows.push([`Gasto além do à toa (saiu do separar)`,R(pl.comeuInv+pl.comeuDiv)]);
   if(pl.disp<-0.004)rows.push(["Passou do à toa (sai do mês seguinte)",R(-pl.disp)]);
   pdf.kv(rows);
@@ -145,7 +145,7 @@ function xlsxMeu(ym){
   const x=expMeu(ym),pl=x.pl,t=x.t;
   const r1=[[{v:`Meus gastos — ${nomeM(ym)}`,s:4}],[{v:`Mês do salário: ${dBR(diaSalDe(ym))} a ${dBR(somaDias(diaSalDe(addM(ym,1)),-1))}. Gerado em ${dBR(hoje())}.`,s:6}],[],[{v:"Para onde vai o dinheiro do mês",s:1}],[{v:"Item",s:5},{v:"Valor",s:5}],["Entra no mês (salário, vales e 13º do mês)",t.ent]];
   if(x.mae)r1.push([{v:`Passar para ${MAE().quem} (faturas + ajuda em casa)`,s:8},{v:x.mae.total,s:7}],["   já passou",x.mae.pago],["   falta passar",x.mae.falta]);
-  r1.push(["Pix e débito que você mesmo paga",x.meuPixTot],["Separar para as dívidas",pl.div],["Separar para a reserva",pl.inv],[{v:"À toa que ainda sobra para gastar",s:8},{v:Math.max(0,pl.disp),s:7}]);
+  r1.push(["Pix e débito que você mesmo paga",x.meuPixTot],["Separar para as dívidas",pl.div],["Separar para a reserva",pl.inv],...(pl.meta?[["Metas de compra",pl.meta]]:[]),[{v:"À toa que ainda sobra para gastar",s:8},{v:Math.max(0,pl.disp),s:7}]);
   if(pl.comeuInv+pl.comeuDiv>0.004)r1.push(["Gasto além do à toa (saiu do separar)",pl.comeuInv+pl.comeuDiv]);
   if(pl.disp<-0.004)r1.push(["Passou do à toa (sai do mês seguinte)",-pl.disp]);
   r1.push([],[{v:"Por categoria",s:1}],[{v:"Categoria",s:5},{v:"Valor",s:5},{v:"Tipo",s:5}],...x.porCat.map(([k,v])=>[k,v,(cfg().tipoCat||{})[k]||""]),[{v:"Total de gastos",s:8},{v:x.total,s:7}]);

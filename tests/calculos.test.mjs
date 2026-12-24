@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
-const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "07", "08"];
+const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "065", "07", "08"];
 const arquivos = readdirSync(new URL("../src/js/", import.meta.url)).filter((f) => NUCLEO.includes(f.split("-")[0])).sort();
 const codigo = arquivos.map((f) => readFileSync(new URL("../src/js/" + f, import.meta.url), "utf8")).join("\n");
 
@@ -13,7 +13,7 @@ function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
   const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO};`, ctx);
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,cronoMetas,cabeParcelado};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -307,4 +307,17 @@ test("férias pagas adiantado: dias e vales saem do salário do mês do desconto
   perto(d.N, 2400);
   perto(d.liqCheio, a.liq);
   perto(a.recebo - d.recebo, a.liq - d.liq + 4 * 40);
+});
+
+test("metas de compra saem só do à toa: contas, dívidas e reserva não mudam", () => {
+  const T = app("2026-12-24T12:00:00");
+  const base = { sal: 3000, vt: 10, va: 30, gas: { valor: 0 }, inicio: "2026-12" };
+  T.S.d = { d_a: { id: "d_a", banco: "X", saldo: 5000, ordem: 1 } };
+  T.config(base); const a = T.plano("2027-02");
+  T.config({ ...base, pctMeta: 50, metas: { m1: { nome: "Notebook", valor: 9000, guardado: 0, ordem: 1 } } });
+  const b = T.plano("2027-02");
+  perto(b.div, a.div); perto(b.inv, a.inv); perto(b.base, a.base);
+  assert.ok(b.meta > 0); perto(b.meta + b.disp, a.disp);
+  const cr = T.cronoMetas(); perto(Object.values(cr.por).reduce((s, v) => s + v, 0), 9000);
+  assert.ok(cr.ms[0].fim); perto(T.plano("2031-06").meta, 0);
 });

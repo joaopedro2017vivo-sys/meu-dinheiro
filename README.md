@@ -33,6 +33,7 @@ Controle financeiro pessoal feito para a vida real de quem recebe salário CLT, 
 | **Cartões** | Só a fatura do mês: total, situação (aberta, fechada, paga) e cada compra que está nela, para conferir com o app do banco. |
 | **Cabe no à toa?** | Ao lançar um gasto, o app diz na hora se ele cabe no à toa do mês em que conta, e quanto passa se não couber. |
 | **Uma tela, um mês** | Cada aba mostra só o mês que você está vendo; para outro mês, use ‹ › no topo. A meta de viver de renda fica recolhida em Investir. |
+| **Metas de compra** | Notebook, tablet: guarda uma parte do à toa e mostra em que mês dá para comprar, à vista ou parcelado, sem mexer nas contas, dívidas e reserva. |
 | **Investir** | Olha os próximos 35 dias (salário, faturas, Pix agendados) e diz se dá para aplicar, se precisa resgatar ou se é melhor não mexer, e em qual fase você está: quitar dívidas, montar reserva ou longo prazo. |
 | **Próximos meses** | Sobra prevista nos próximos 12 meses com parcelas, fixos e agendados. |
 
