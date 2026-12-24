@@ -13,7 +13,7 @@ function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
   const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,cronoMetas,cabeParcelado};`, ctx);
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,cronoMetas,cabeParcelado,salDe,novoSalario};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -320,4 +320,19 @@ test("metas de compra saem só do à toa: contas, dívidas e reserva não mudam"
   assert.ok(b.meta > 0); perto(b.meta + b.disp, a.disp);
   const cr = T.cronoMetas(); perto(Object.values(cr.por).reduce((s, v) => s + v, 0), 9000);
   assert.ok(cr.ms[0].fim); perto(T.plano("2031-06").meta, 0);
+});
+
+test("aumento de salário só vale do mês escolhido em diante", () => {
+  const T = app("2026-12-24T12:00:00");
+  const base = { sal: 3000, vt: 10, va: 30, gas: { valor: 0 } };
+  T.config(base); const jan = T.holerite("2027-01").recebo, fev = T.holerite("2027-02").recebo;
+  T.config({ ...base, ...T.novoSalario({ sal: 3000 }, 4000, "2027-03", "2027-01") });
+  perto(T.holerite("2027-01").recebo, jan); perto(T.holerite("2027-02").recebo, fev);
+  assert.equal(T.holerite("2027-03").B, 4000); assert.equal(T.holerite("2028-01").B, 4000);
+  // tentar um mês que já passou: vai para o próximo salário
+  assert.equal(JSON.stringify(T.novoSalario({ sal: 3000 }, 4000, "2026-10", "2027-01").salHist), '{"2027-01":4000}');
+  // segundo aumento não apaga o primeiro
+  assert.equal(JSON.stringify(T.novoSalario({ sal: 3000, salHist: { "2027-03": 4000 } }, 5000, "2027-09", "2027-06").salHist), '{"2027-03":4000,"2027-09":5000}');
+  // voltar ao valor antigo cancela o aumento que ainda não começou
+  assert.equal(JSON.stringify(T.novoSalario({ sal: 3000, salHist: { "2027-03": 4000 } }, 3000, "2027-03", "2027-01").salHist), "{}");
 });

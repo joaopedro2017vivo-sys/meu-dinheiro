@@ -8,7 +8,7 @@ function iaContexto(){
   const c=cfg(),cur=mesAtual(),M=MAE(),G=GAS(),L=[];
   const rs=v=>R(v||0);
   L.push(`Hoje: ${dBR(hoje())}. Mês do salário atual: ${nomeM(cur)} (de ${dBR(diaSalDe(cur))} a ${dBR(somaDias(diaSalDe(addM(cur,1)),-1))}). O mês vai de um salário ao outro; o salário do dia ${c.diaSal} paga as faturas do que foi gasto no cartão antes.`);
-  L.push(`Salário bruto ${rs(c.sal)}; vale-transporte ${rs(c.vt)}/dia útil (retroativo, período de ${c.valeDia||24} a ${(c.valeDia||24)-1}); vale-alimentação ${rs(c.va)}/dia útil; admissão ${c.admissao?dBR(c.admissao):"não informada"}.`);
+  L.push(`Salário bruto ${rs(salDe(cur))}${Object.entries(c.salHist||{}).filter(([k])=>k>cur).map(([k,x])=>`, passa a ${rs(x)} em ${nomeM(k)}`).join("")}; vale-transporte ${rs(c.vt)}/dia útil (retroativo, período de ${c.valeDia||24} a ${(c.valeDia||24)-1}); vale-alimentação ${rs(c.va)}/dia útil; admissão ${c.admissao?dBR(c.admissao):"não informada"}.`);
   if(M.ativo)L.push(`Quem paga os cartões e recebe a ajuda em casa: ${M.quem}. Ele passa tudo para ela no dia do salário.`);
   L.push(`Gasolina: ${rs(G.valor)} por abastecimento, 2 por mês (${rs(G.valor*2)}), paga com ${G.forma}. ${gasNoCartao()?"No cartão, abastecimentos entre um fechamento e outro vão na fatura; o que falta abastecer fica como 'gasolina prevista' até a fatura fechar.":""}`);
   L.push(`Fechamento das faturas: Itaú dia ${c.fech.itau}, Nubank dia ${c.fech.nubank}. Vencimento: Itaú dia ${c.venc.itau}, Nubank dia ${c.venc.nubank}.`);
