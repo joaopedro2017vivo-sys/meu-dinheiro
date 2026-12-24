@@ -296,3 +296,15 @@ test("mês pela fatura: Pix à toa depois do salário conta no mês da próxima 
   T.config({ diaSal: 5, mesFatura: false, gas: { valor: 0 } });
   assert.equal(T.mesConta(pix), "2026-12");
 });
+
+test("férias pagas adiantado: dias e vales saem do salário do mês do desconto", () => {
+  const T = app("2026-12-24T12:00:00");
+  const base = { sal: 3100, vt: 10, va: 30, gas: { valor: 0 } };
+  T.config(base); const a = T.holerite("2027-02");
+  T.config({ ...base, mesAj: { "2027-02": { ferias: { dias: 7, base: 31, uteis: 4, ini: "2026-12-25", fim: "2026-12-31", pago: 800 } } } });
+  const d = T.holerite("2027-02");
+  perto(d.ferDesc, 700);
+  perto(d.N, 2400);
+  perto(d.liqCheio, a.liq);
+  perto(a.recebo - d.recebo, a.liq - d.liq + 4 * 40);
+});

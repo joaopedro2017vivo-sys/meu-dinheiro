@@ -26,7 +26,7 @@ function ocorr(ym){
 const FAT=ym=>S.f["f_"+ym]||{};
 const fatV=(t,k)=>t.card[k].ant+t.card[k].nov+(t.card[k].prev||0);
 /* ajuda em casa: o valor que você definiu ou, se não definiu, a sugestão (15% do salário líquido, arredondado) */
-function casaSug(ym,h){const c=cfg();h=h||holerite(ym);return Math.round(h.liq*(+c.casaPctSug||15)/100/10)*10}
+function casaSug(ym,h){const c=cfg();h=h||holerite(ym);return Math.round(h.liqCheio*(+c.casaPctSug||15)/100/10)*10}
 function casaMes(ym,h){const c=cfg();const v=+c.casaV||0;if(v)return c.casaTipo==="%"?r2((h||holerite(ym)).recebo*v/100):v;return c.casaAuto===false?0:casaSug(ym,h)}
 const casaEhSug=()=>!(+cfg().casaV)&&cfg().casaAuto!==false;
 function tot(ym){

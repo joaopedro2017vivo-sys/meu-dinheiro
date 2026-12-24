@@ -16,15 +16,17 @@ function holerite(ym){
   const fm=FER.filter(f=>f.startsWith(ym));const fSS=fm.filter(f=>new Date(f+"T12:00").getDay()!==0).length;const fSX=fm.filter(f=>{const w=new Date(f+"T12:00").getDay();return w>0&&w<6}).length;
   const uteis=nd-dom-fSS,dsrD=dom+fSS,hora=B/220;
   const he=r2(hora*(+aj.he50||0)*1.5+hora*(+aj.he100||0)*2);const dsr=uteis>0?r2(he/uteis*dsrD):0;
-  const N=B+he+dsr,ins=inss(N),ir=irrf(N,ins,+c.dep||0);
+  /* férias já pagas adiantado: os dias saem do salário deste mês (dias ÷ dias do mês das férias) e os vales desses dias também */
+  const fe=aj.ferias||null,ferDesc=fe?r2(B/(+fe.base||30)*(+fe.dias||0)):0,ferUt=fe?(+fe.uteis||0):0;
+  const N=B-ferDesc+he+dsr,ins=inss(N),ir=irrf(N,ins,+c.dep||0);
   const dias=Math.max(0,wk-fSX-(+aj.faltas||0));
   /* auxílio transporte é retroativo (paga os dias úteis do mês anterior); alimentação é do próprio mês */
   const pVT=periodoVale(addM(ym,-1)),pVA=periodoVale(ym);
-  const diasVT=Math.max(0,diasUteisEntre(...pVT)-(+aj.faltasVT||0)),diasVA=Math.max(0,diasUteisEntre(...pVA)-(+aj.faltas||0));const vt=+aj.vtReal>0?+aj.vtReal:diasVT*(+c.vt||0),va=+aj.vaReal>0?+aj.vaReal:diasVA*(+c.va||0);const dvt=c.descVT?Math.min(r2(B*.06),vt):0;
+  const diasVT=Math.max(0,diasUteisEntre(...pVT)-(+aj.faltasVT||0)-ferUt),diasVA=Math.max(0,diasUteisEntre(...pVA)-(+aj.faltas||0)-ferUt);const vt=+aj.vtReal>0?+aj.vtReal:diasVT*(+c.vt||0),va=+aj.vaReal>0?+aj.vaReal:diasVA*(+c.va||0);const dvt=c.descVT?Math.min(r2(B*.06),vt):0;
   let t13=0;const av=avos13(y),B13=r2(B*av/12);/* 1ª parcela real (como caiu na conta) fica guardada no ajuste de dezembro */
   const prim=+ajD.t13a>0?+ajD.t13a:r2(B13/2);
   if(c.treze&&B13>0){if(m===11)t13=prim;else if(m===12){const x=inss(B13);t13=+aj.t13b>0?+aj.t13b:r2(B13-prim-x-irrf(B13,x,+c.dep||0))}}
-  const h={B,av,B13,he,dsr,N,ins,ir,dias,diasVT,diasVA,pVT,pVA,vt,va,dvt,t13,liq:N-ins-ir,recebo:r2(N-ins-ir+vt+va-dvt+t13),heIns:ins-inss(B)};
+  const h={B,av,B13,he,dsr,N,ins,ir,dias,diasVT,diasVA,pVT,pVA,vt,va,dvt,t13,liq:N-ins-ir,ferDesc,ferUt,ferias:fe,liqCheio:fe?r2(B+he+dsr-inss(B+he+dsr)-irrf(B+he+dsr,inss(B+he+dsr),+c.dep||0)):N-ins-ir,recebo:r2(N-ins-ir+vt+va-dvt+t13),heIns:ins-inss(B)};
   return MEMO[key]=h;
 }
 
