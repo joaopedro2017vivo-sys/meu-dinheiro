@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
-const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "065", "07", "08"];
+const NUCLEO = ["01", "02", "03", "04", "05", "055", "058", "06", "065", "07", "08", "09"];
 const arquivos = readdirSync(new URL("../src/js/", import.meta.url)).filter((f) => NUCLEO.includes(f.split("-")[0])).sort();
 const codigo = arquivos.map((f) => readFileSync(new URL("../src/js/" + f, import.meta.url), "utf8")).join("\n");
 
@@ -13,7 +13,7 @@ function app(agora = "2026-11-27T12:00:00") {
   const RealDate = Date;
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(agora); } static now() { return new RealDate(agora).getTime(); } }
   const ctx = vm.createContext({ Date: FakeDate, Intl, Math, JSON, console, document: { querySelector: () => null } });
-  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,cronoMetas,cabeParcelado,salDe,novoSalario};`, ctx);
+  vm.runInContext(`const DEMO=true;\n${codigo}\nglobalThis.T={S,cfg,DEF,mesAtual,maeItens,holerite,inss,irrf,mesConta,tot,plano,gasMes,gasPerguntas,cronograma,divAbertas,MEMO,cronoMetas,cabeParcelado,salDe,novoSalario,faltaDinheiro};`, ctx);
   const T = ctx.T;
   T.config = (c) => { T.S.cfg = { ...T.DEF, ...c }; for (const k in T.MEMO) delete T.MEMO[k]; };
   return T;
@@ -335,4 +335,15 @@ test("aumento de salário só vale do mês escolhido em diante", () => {
   assert.equal(JSON.stringify(T.novoSalario({ sal: 3000, salHist: { "2027-03": 4000 } }, 5000, "2027-09", "2027-06").salHist), '{"2027-03":4000,"2027-09":5000}');
   // voltar ao valor antigo cancela o aumento que ainda não começou
   assert.equal(JSON.stringify(T.novoSalario({ sal: 3000, salHist: { "2027-03": 4000 } }, 3000, "2027-03", "2027-01").salHist), "{}");
+});
+
+test("falta dinheiro: avisa quanto e para de avisar depois de separar", () => {
+  const T = app("2026-12-24T12:00:00");
+  const base = { sal: 3000, vt: 0, va: 0, gas: { valor: 0 }, inicio: "2026-12", mesFatura: true };
+  T.S.l = { l_x: { id: "l_x", tipo: "gasto", desc: "Conta grande", valor: 2600, data: "2027-02-10", forma: "Pix agendado", cat: "Outros", parc: 1, fixo: false, mes: "2027-02" } };
+  T.config(base); const f = T.faltaDinheiro();
+  assert.equal(f.ym, "2027-02"); perto(f.falta, -T.plano("2027-02").disp);
+  const jan = T.plano("2027-01").t.ent;
+  T.config({ ...base, sepFalta: { "2027-02": { "2027-01": f.falta } } });
+  assert.equal(T.faltaDinheiro(), null); perto(jan - T.plano("2027-01").t.ent, f.falta);
 });

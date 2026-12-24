@@ -64,6 +64,8 @@ function tot(ym){
   /* "Recebi o salário" com valor diferente do previsto: a diferença entra no mês */
   t.ajusteSal=+((cfg().mesAj||{})[ym]||{}).ajusteSal||0;
   t.ent=h.recebo-h13fora-t.t13ParaJan+t.entExtra+t.ent13Antes+t.ent13Dez+t.ajusteSal;
+  /* dinheiro que você separou de um mês para cobrir o que falta em outro */
+  {const sf=sepFalta(ym);t.sepEntra=sf.entra;t.sepSai=sf.sai;t.ent=r2(t.ent+sf.entra-sf.sai)}
   t.casa=casaMes(ym,h);t.casaSugCheia=0;
   if(casaEhSug()){const pre=t.ent-(t.card.itau.ant+t.card.nubank.ant+t.card.outro.ant)-t.cardOutros-(t.gasPrev||0)-t.fixos-t.gasPix-t.gasRes;const cabe=Math.max(0,Math.floor(pre/10)*10);if(t.casa>cabe){t.casaSugCheia=t.casa;t.casa=cabe}}
   if(t.casa)t.porCat["Ajuda em casa"]=t.casa;

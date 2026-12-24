@@ -52,6 +52,8 @@ document.addEventListener("click",async e=>{
   if(a==="delI"){const old=await apagar(id);toast("Investimento removido",()=>salvar(id,old));return}
   if(a==="st"){const l=S.l[id];const o=ocorr(mes).find(x=>x.l.id===id);const pagos={...(l.pagos||{})};pagos[mes]=o.st!=="Pago";salvar(id,{...l,pagos});return}
   if(a==="despag"){salvar(id,{...S.d[id],pago:false});return}
+  if(a==="faltaSep"){const c=cfg(),y=b.dataset.ym,de=b.dataset.de,o={...((c.sepFalta||{})[y]||{})};o[de]=r2((+o[de]||0)+(+b.dataset.v||0));await salvar("cfg",{...c,sepFalta:{...c.sepFalta,[y]:o}});toast(`Separado para ${nomeM(y).toLowerCase()}.`,()=>salvar("cfg",c));return}
+  if(a==="faltaDes"){const c=cfg(),o={...c.sepFalta};delete o[b.dataset.ym];await salvar("cfg",{...c,sepFalta:o});return}
   if(a==="metaG"||a==="metaEd"){const k=id+(a==="metaG"?"g":"e");V.metaAb=V.metaAb===k?null:k;render();$("#mgv,#men")?.focus();return}
   if(a==="metaC"||a==="metaDes"){const c=cfg(),ant=c.metas[id];await salvar("cfg",{...c,metas:{...c.metas,[id]:{...ant,comprado:a==="metaC"?hoje():""}}});if(a==="metaC"){const f=faltaMeta(ant);toast(f>0.005?`Comprado ✔ O que não estava guardado (${R(f)}) lance em Lançar, com as parcelas.`:"Comprado ✔ Não precisa lançar: já saiu do seu à toa.",()=>{const n=cfg();salvar("cfg",{...n,metas:{...n.metas,[id]:ant}})})}return}
   if(a==="metaDel"){const c=cfg(),ant=c.metas[id],ms={...c.metas};delete ms[id];await salvar("cfg",{...c,metas:ms});toast("Meta removida.",()=>{const n=cfg();salvar("cfg",{...n,metas:{...n.metas,[id]:ant}})});return}
